@@ -10,7 +10,7 @@
  */
 
 import type { Aggregation, DecisionModel, DmnOutput } from './model'
-import type { AggregationResult, HitPolicyResult, RuleOutput } from './results'
+import type { AggregationResult, HitPolicyResult, Message, RuleOutput } from './results'
 
 export class HitPolicyResolver {
   constructor(private readonly model: DecisionModel) {}
@@ -24,7 +24,7 @@ export class HitPolicyResolver {
   resolve(matchedRuleIndices: number[], outputsByRule: Record<number, RuleOutput>): HitPolicyResult {
     let reportedRuleIndices: number[]
     let aggregation: AggregationResult | undefined
-    let violation: string | undefined
+    let violation: Message | undefined
 
     switch (this.model.hitPolicy) {
       case 'FIRST':
@@ -33,7 +33,10 @@ export class HitPolicyResolver {
 
       case 'UNIQUE':
         if (matchedRuleIndices.length > 1) {
-          violation = `UNIQUE hit policy violated: ${matchedRuleIndices.length} rules matched (expected at most one)`
+          violation = {
+            template: 'UNIQUE hit policy violated: {count} rules matched (expected at most one)',
+            replacements: { count: String(matchedRuleIndices.length) },
+          }
         }
         reportedRuleIndices = matchedRuleIndices.slice(0, 1)
         break
@@ -41,7 +44,7 @@ export class HitPolicyResolver {
       case 'ANY': {
         const distinct = new Set(matchedRuleIndices.map(ri => JSON.stringify(outputsByRule[ri])))
         if (distinct.size > 1) {
-          violation = 'ANY hit policy violated: matching rules produced different outputs'
+          violation = { template: 'ANY hit policy violated: matching rules produced different outputs' }
         }
         // Every matching rule fires and they all agree, so all are equally "the
         // result" (highlight all) — but ANY yields a single output value.
@@ -108,10 +111,13 @@ export class HitPolicyResolver {
   private priorityOrderingWarning(
     policy: 'PRIORITY' | 'OUTPUT ORDER',
     matchedRuleIndices: number[],
-  ): string | undefined {
+  ): Message | undefined {
     if (matchedRuleIndices.length <= 1) return undefined
     if (this.model.outputs.some(o => o.priorityValues.length)) return undefined
-    return `${policy} hit policy: no output values defined to order by — falling back to rule order`
+    return {
+      template: '{policy} hit policy: no output values defined to order by — falling back to rule order',
+      replacements: { policy },
+    }
   }
 
   /** Aggregate the matched rules' first output column (COLLECT + SUM/MIN/MAX/COUNT). */

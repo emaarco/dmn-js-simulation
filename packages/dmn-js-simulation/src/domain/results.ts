@@ -5,6 +5,16 @@
 
 import type { Aggregation, RawValue } from './model'
 
+/**
+ * A text for the user, as a template plus the values for its `{placeholders}` —
+ * the shape dmn-js's `translate(template, replacements)` takes, so a view can
+ * show it in the modeler's language.
+ */
+export interface Message {
+  template: string
+  replacements?: Record<string, string>
+}
+
 /** A single evaluated rule output, keyed by output name. */
 export type RuleOutput = Record<string, unknown>
 
@@ -24,7 +34,7 @@ export interface HitPolicyResult {
   /** Present for COLLECT with an aggregation (SUM/MIN/MAX/COUNT). */
   aggregation?: AggregationResult
   /** Set when the policy's constraint is violated (e.g. UNIQUE matched twice). */
-  violation?: string
+  violation?: Message
 }
 
 export interface EvaluationResult extends HitPolicyResult {

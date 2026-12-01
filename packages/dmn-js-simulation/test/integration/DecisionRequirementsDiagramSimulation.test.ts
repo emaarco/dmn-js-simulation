@@ -33,7 +33,7 @@ async function mount(fixture = 'chaining/discount.dmn') {
     add: (el: { id: string }) => overlays.push(el.id),
     remove: () => overlays.splice(0),
   }
-  const injector = { get: () => parent }
+  const injector = { get: (name: string) => (name === '_parent' ? parent : null) }
   const eventBus = fakeEventBus()
   new DecisionRequirementsDiagramSimulation(
     eventBus as never,

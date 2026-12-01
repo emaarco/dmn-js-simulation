@@ -13,14 +13,17 @@ import { Component } from 'inferno'
 import type { SimulationStore } from '../simulation/SimulationStore'
 import { InputField } from './InputField'
 import { ResultBar } from './ResultBar'
+import { untranslated, type Translate } from './utils/translate'
 
 export class SimulationForm extends Component<Record<string, never>, { tick: number }> {
   private readonly store: SimulationStore
+  private readonly translate: Translate
   private unsubscribe?: () => void
 
   constructor(props: Record<string, never>, context: any) {
     super(props, context)
     this.store = context.injector.get('simulationStore')
+    this.translate = context.injector.get('translate', false) ?? untranslated
     this.state = { tick: 0 }
   }
 
@@ -63,6 +66,7 @@ export class SimulationForm extends Component<Record<string, never>, { tick: num
               input,
               value: values[i],
               onChange: (value: string) => this.store.setValue(i, value),
+              translate: this.translate,
             }),
           ),
         ),
@@ -73,14 +77,18 @@ export class SimulationForm extends Component<Record<string, never>, { tick: num
             // block running the simulation (e.g. an out-of-range value → a miss).
             type: 'button',
             className: 'dmn-sim-run',
-            title: 'Run the simulation',
+            title: this.translate('Run the simulation'),
             onClick: this.onRun,
           },
-          'Simulate',
+          this.translate('Simulate'),
         ),
-        createElement('button', { type: 'button', className: 'dmn-sim-reset', onClick: this.onReset }, 'Reset'),
+        createElement(
+          'button',
+          { type: 'button', className: 'dmn-sim-reset', onClick: this.onReset },
+          this.translate('Reset'),
+        ),
       ),
-      result ? createElement(ResultBar, { result }) : null,
+      result ? createElement(ResultBar, { result, translate: this.translate }) : null,
     )
   }
 }

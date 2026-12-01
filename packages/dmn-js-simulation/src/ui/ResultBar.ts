@@ -2,13 +2,19 @@ import { createElement } from 'inferno-create-element'
 import { Component } from 'inferno'
 import type { EvaluationResult } from '../domain/results'
 import { formatValue } from './utils/formatValue'
+import { untranslated, type Translate } from './utils/translate'
 
 export interface ResultBarProps {
   result: EvaluationResult
+  translate?: Translate
 }
 
 /** The result line — output pills, aggregation, violation and reported rules. */
 export class ResultBar extends Component<ResultBarProps> {
+  private get translate(): Translate {
+    return this.props.translate ?? untranslated
+  }
+
   override render(): any {
     const { result } = this.props
     const miss = result.matchedRuleIndices.length === 0
@@ -20,7 +26,13 @@ export class ResultBar extends Component<ResultBarProps> {
       { className },
       createElement('span', { className: 'dmn-sim-arrow' }, '→'),
       this.renderOutputs(result),
-      result.violation ? createElement('span', { className: 'dmn-sim-violation' }, `⚠ ${result.violation}`) : null,
+      result.violation
+        ? createElement(
+            'span',
+            { className: 'dmn-sim-violation' },
+            `⚠ ${this.translate(result.violation.template, result.violation.replacements)}`,
+          )
+        : null,
       this.renderReportedRules(result.reportedRuleIndices),
     )
   }
@@ -35,7 +47,7 @@ export class ResultBar extends Component<ResultBarProps> {
       )
     }
     if (!result.outputs.length) {
-      return createElement('span', { className: 'dmn-sim-none' }, 'no matching rule')
+      return createElement('span', { className: 'dmn-sim-none' }, this.translate('no matching rule'))
     }
     return result.outputs.map((output, oi) =>
       createElement(
@@ -50,11 +62,8 @@ export class ResultBar extends Component<ResultBarProps> {
 
   private renderReportedRules(reportedRuleIndices: number[]): any {
     if (!reportedRuleIndices.length) return null
-    const noun = reportedRuleIndices.length > 1 ? 'Rules' : 'Rule'
-    return createElement(
-      'span',
-      { className: 'dmn-sim-rule' },
-      `${noun} ${reportedRuleIndices.map(i => i + 1).join(', ')}`,
-    )
+    const rules = reportedRuleIndices.map(i => i + 1).join(', ')
+    const template = reportedRuleIndices.length > 1 ? 'Rules {rules}' : 'Rule {rules}'
+    return createElement('span', { className: 'dmn-sim-rule' }, this.translate(template, { rules }))
   }
 }

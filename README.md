@@ -54,6 +54,14 @@ import { DmnSimulationTableModule, DmnSimulationDecisionRequirementsDiagramModul
 > (`dmn-js/dist/assets/dmn-font/css/dmn-embedded.css`) alongside its other
 > stylesheets — otherwise the DRD editor palette icons render blank.
 
+### Translation
+
+Every text the simulation shows goes through the viewer's `translate` service,
+so a translate module that serves the rest of dmn-js (`additionalModules`)
+translates the simulation too. Its keys are the English texts, for example
+`Simulate`, `Reset`, `Simulate DRD`, `no matching rule`, `Rule {rules}` and the
+hit-policy warnings. Without a translate module the texts stay English.
+
 ### Evaluate without a modeler
 
 The framework-free evaluation core is exported too, for tests or headless use:
@@ -65,6 +73,10 @@ const model = new DmnXmlReader().readDecisionTable(dmnXml)
 const result = new DecisionTableEvaluator(model).evaluate(['Fall', 8])
 // → { matchedRuleIndices, reportedRuleIndices, outputs, aggregation?, violation? }
 ```
+
+A `violation` is a message, `{ template, replacements? }`, ready for dmn-js's
+`translate(template, replacements)`; without a translator, fill the
+`{placeholders}` from `replacements`.
 
 `new DmnModdleReader().readDecisionRequirementsDiagram(definitions)` + `new DecisionRequirementsDiagramEvaluator(model).evaluate(inputValues)` do the same for a whole DRD graph.
 
