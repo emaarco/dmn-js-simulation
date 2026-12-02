@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.2](https://github.com/emaarco/dmn-js-simulation/compare/v0.5.1...v0.5.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* follow DRD edits in the Simulate DRD panel ([#101](https://github.com/emaarco/dmn-js-simulation/issues/101)) ([218eee6](https://github.com/emaarco/dmn-js-simulation/commit/218eee6ccccb907e42eadc27635764cb6867834c)), closes [#98](https://github.com/emaarco/dmn-js-simulation/issues/98)
+* keep Simulate DRD panel values when coming back from a decision table ([#103](https://github.com/emaarco/dmn-js-simulation/issues/103)) ([2cad950](https://github.com/emaarco/dmn-js-simulation/commit/2cad95073df64080b7b1873532ec54f11fa3caa9))
+* offer each value of a multi-value string cell in the input dropdown ([#99](https://github.com/emaarco/dmn-js-simulation/issues/99)) ([d3fb534](https://github.com/emaarco/dmn-js-simulation/commit/d3fb5346d810188d3ce9c33cd48cdbb3c6e16eab))
+
 ## [0.5.1](https://github.com/emaarco/dmn-js-simulation/compare/v0.5.0...v0.5.1) (2026-12-02)
 
 
