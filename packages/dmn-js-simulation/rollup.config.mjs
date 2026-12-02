@@ -36,6 +36,14 @@ const copyStyles = {
  */
 const DECLARATIONS = 'dist/types'
 
+/** Start from an empty `dist/`, so no file of an earlier build is packed. */
+const cleanDist = {
+  name: 'clean-dist',
+  buildStart() {
+    rmSync('dist', { recursive: true, force: true })
+  },
+}
+
 const removeModuleDeclarations = {
   name: 'remove-module-declarations',
   writeBundle() {
@@ -61,6 +69,7 @@ const library = {
     },
   ],
   plugins: [
+    cleanDist,
     resolve({ browser: true, extensions: ['.ts', '.js', '.mjs'] }),
     typescript({
       tsconfig: './tsconfig.build.json',
