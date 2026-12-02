@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/emaarco/dmn-js-simulation/compare/v0.4.1...v0.5.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* `HitPolicyResult.violation` (and `EvaluationResult.violation`) is a `Message` instead of a string.
+
+### Features
+
+* translate the simulation's texts through dmn-js's translate service ([#90](https://github.com/emaarco/dmn-js-simulation/issues/90)) ([a0b0bdf](https://github.com/emaarco/dmn-js-simulation/commit/a0b0bdf07e7fe3d38f73f3285a4eda82c3bf33c9))
+
 ## [0.4.1](https://github.com/emaarco/dmn-js-simulation/compare/v0.4.0...v0.4.1) (2026-11-11)
 
 
