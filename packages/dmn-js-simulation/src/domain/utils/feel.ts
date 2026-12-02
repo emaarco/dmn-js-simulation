@@ -5,7 +5,7 @@
  * of the code never touches the engine directly.
  */
 
-import { unaryTest, evaluate, FeelDate, FeelDateTime, FeelDuration, FeelTime } from 'feelin'
+import { unaryTest, evaluate, parseUnaryTests, FeelDate, FeelDateTime, FeelDuration, FeelTime } from 'feelin'
 import type { RawValue } from '../model'
 import { classifyType, type DmnTypeKind } from './dmnType'
 
@@ -81,6 +81,32 @@ export function evaluateExpression(text: string, context: Record<string, unknown
   } catch {
     return null
   }
+}
+
+/**
+ * The strings a FEEL unary test lists as plain values: `"a","b"` gives
+ * `['a', 'b']`. Strings in a `not(...)`, a comparison, a range or an
+ * expression give none, and so does text that isn't a valid unary test.
+ */
+export function listedStrings(unaryTests: string): string[] {
+  const tree = parseUnaryTests(unaryTests, {}, undefined)
+  let isValid = true
+  tree.iterate({
+    enter: node => {
+      if (node.type.isError) isValid = false
+    },
+  })
+  const root = tree.topNode
+  if (!isValid || root.getChild('not')) return []
+
+  const tests = root.getChild('PositiveUnaryTests')?.getChildren('PositiveUnaryTest') ?? []
+  return tests.flatMap(test => {
+    const literal = test.firstChild
+    const isPlainString = literal?.name === 'StringLiteral' && literal.nextSibling === null
+    if (!isPlainString) return []
+    const value = evaluateExpression(unaryTests.slice(literal.from, literal.to), {})
+    return typeof value === 'string' ? [value] : []
+  })
 }
 
 /** The ISO 8601 form of a FEEL temporal (date, time, date and time, duration), or null for any other value. */

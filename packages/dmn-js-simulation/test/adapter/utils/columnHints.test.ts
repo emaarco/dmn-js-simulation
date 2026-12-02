@@ -12,6 +12,10 @@ describe('collectColumnOptions', () => {
   it('collects distinct quoted literals in order', () => {
     expect(collectColumnOptions(['"Fall"', '"Winter"', '"Fall"', '> 5'])).toEqual(['Fall', 'Winter'])
   })
+
+  it('offers each value of a cell that lists several strings', () => {
+    expect(collectColumnOptions(['"6000"', '"9100","6111"', '"6111","110"'])).toEqual(['6000', '9100', '6111', '110'])
+  })
 })
 
 describe('collectColumnBounds', () => {
