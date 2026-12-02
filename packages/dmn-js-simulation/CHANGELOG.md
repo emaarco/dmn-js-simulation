@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.3](https://github.com/emaarco/dmn-js-simulation/compare/v0.5.2...v0.5.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* compare a DRD value that does not read as its column's type as missing ([#104](https://github.com/emaarco/dmn-js-simulation/issues/104)) ([bfee0a2](https://github.com/emaarco/dmn-js-simulation/commit/bfee0a2a716d4db640b6ef95cacdd1fada862907))
+
 ## [0.5.2](https://github.com/emaarco/dmn-js-simulation/compare/v0.5.1...v0.5.2) (2026-12-02)
 
 
