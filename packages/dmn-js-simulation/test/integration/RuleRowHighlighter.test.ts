@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { RuleRowHighlighter } from '../../src/integration/table/RuleRowHighlighter'
 import { SimulationStore } from '../../src/simulation/SimulationStore'
 import type { DecisionModel } from '../../src/domain/model'
@@ -65,5 +65,48 @@ describe('RuleRowHighlighter', () => {
     store.run()
 
     expect(rowClasses(container)).toEqual(['', '', '', ''])
+  })
+
+  describe('without requestAnimationFrame', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    })
+
+    it('re-applies after a render on a timeout', () => {
+      vi.useFakeTimers()
+      vi.stubGlobal('requestAnimationFrame', undefined)
+      const container = renderedTable(3)
+      const store = new SimulationStore()
+      store.setModel(collectModel())
+      const highlighter = new RuleRowHighlighter({ getContainer: () => container }, store)
+      store.setValue(0, 'Fall')
+      store.run()
+
+      container.querySelectorAll('tbody tr').forEach(row => (row.className = ''))
+      highlighter.applyAfterRender()
+      expect(rowClasses(container)).toEqual(['', '', '', ''])
+      vi.runAllTimers()
+
+      expect(rowClasses(container)).toEqual(['dmn-sim-match', 'dmn-sim-candidate', '', ''])
+    })
+
+    it('drops a queued re-apply on dispose', () => {
+      vi.useFakeTimers()
+      vi.stubGlobal('requestAnimationFrame', undefined)
+      const container = renderedTable(3)
+      const store = new SimulationStore()
+      store.setModel(collectModel())
+      const highlighter = new RuleRowHighlighter({ getContainer: () => container }, store)
+      store.setValue(0, 'Fall')
+      store.run()
+
+      container.querySelectorAll('tbody tr').forEach(row => (row.className = ''))
+      highlighter.applyAfterRender()
+      highlighter.dispose()
+      vi.runAllTimers()
+
+      expect(rowClasses(container)).toEqual(['', '', '', ''])
+    })
   })
 })

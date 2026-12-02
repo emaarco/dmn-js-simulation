@@ -36,8 +36,7 @@ export class RuleRowHighlighter {
       this.scheduled = undefined
       this.apply()
     }
-    const id = requestAnimationFrame(apply)
-    this.scheduled = { cancel: () => cancelAnimationFrame(id) }
+    this.scheduled = this.afterRender(apply)
   }
 
   dispose(): void {
@@ -45,6 +44,16 @@ export class RuleRowHighlighter {
     this.unsubscribe()
     this.scheduled?.cancel()
     this.scheduled = undefined
+  }
+
+  /** The next frame; a timeout where the host has no frames, such as jsdom. */
+  private afterRender(callback: () => void): { cancel: () => void } {
+    if (typeof requestAnimationFrame === 'function') {
+      const frame = requestAnimationFrame(callback)
+      return { cancel: () => cancelAnimationFrame(frame) }
+    }
+    const timeout = setTimeout(callback, 0)
+    return { cancel: () => clearTimeout(timeout) }
   }
 
   private apply(): void {
