@@ -44,6 +44,20 @@ export class DecisionRequirementsDiagramStore extends Observable {
     this.notify()
   }
 
+  /**
+   * Adopt the graph after an edit in the modeler: values entered for InputData
+   * that still exist are kept, so an edit does not wipe the panel. An unchanged
+   * graph (a shape moved, say) is ignored, so the last run stays on the canvas.
+   */
+  updateModel(model: DecisionRequirementsDiagramModel | null): void {
+    if (this.sameModel(model)) return
+    const keptIds = new Set(model?.inputData.map(input => input.id))
+    this.model = model
+    this.values = Object.fromEntries(Object.entries(this.values).filter(([inputId]) => keptIds.has(inputId)))
+    this.clearResult()
+    this.notify()
+  }
+
   setValue(inputId: string, value: RawValue): void {
     this.values = { ...this.values, [inputId]: value }
     this.notify()
@@ -78,5 +92,9 @@ export class DecisionRequirementsDiagramStore extends Observable {
   private clearResult(): void {
     this.result = null
     this.bridge?.clear()
+  }
+
+  private sameModel(model: DecisionRequirementsDiagramModel | null): boolean {
+    return JSON.stringify(model) === JSON.stringify(this.model)
   }
 }
