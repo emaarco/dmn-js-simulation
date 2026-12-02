@@ -2,7 +2,7 @@
  * Form hints (dropdown options, min/max, priority order) derived from the raw FEEL text of a column.
  */
 
-import { evaluateExpression, temporalToIso } from '../../domain/utils/feel'
+import { evaluateExpression, listedStrings, temporalToIso } from '../../domain/utils/feel'
 import { classifyType } from '../../domain/utils/dmnType'
 
 /** Split a FEEL `outputValues` list (`"a","b","c"`) into ordered bare values. */
@@ -21,12 +21,8 @@ export function parseOutputValueList(text: string | undefined | null): string[] 
  * @param inputEntryTexts the raw FEEL text of this column's cell, per rule
  */
 export function collectColumnOptions(inputEntryTexts: string[]): string[] {
-  const options: string[] = []
-  for (const cell of inputEntryTexts) {
-    const match = /^"(.*)"$/.exec((cell ?? '').trim())
-    if (match && !options.includes(match[1])) options.push(match[1])
-  }
-  return options
+  const options = inputEntryTexts.flatMap(cell => listedStrings(cell ?? ''))
+  return [...new Set(options)]
 }
 
 /** A rule-cell endpoint value with a numeric key for ordering (ms for dates). */

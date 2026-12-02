@@ -3,6 +3,7 @@ import {
   coerceValue,
   evaluateExpression,
   evaluateUnaryTest,
+  listedStrings,
   readStringAsType,
   temporalToIso,
 } from '../../../src/domain/utils/feel'
@@ -102,5 +103,30 @@ describe('readStringAsType', () => {
     ['25', 'Any'],
   ])('keeps %j in a %s column as it is', (value, typeRef) => {
     expect(readStringAsType(value, typeRef)).toBe(value)
+  })
+})
+
+describe('listedStrings', () => {
+  it('reads each string of a comma list', () => {
+    expect(listedStrings('"9100","6111","6112","6110"')).toEqual(['9100', '6111', '6112', '6110'])
+    expect(listedStrings('"Fall"')).toEqual(['Fall'])
+  })
+
+  it('keeps a comma or an escaped quote inside a string', () => {
+    expect(listedStrings('"a,b","c"')).toEqual(['a,b', 'c'])
+    expect(listedStrings('"say \\"hi\\""')).toEqual(['say "hi"'])
+  })
+
+  it.each([
+    ['a negated list', 'not("x","y")'],
+    ['a comparison', '< "x"'],
+    ['a range', '["a".."c"]'],
+    ['an expression', '"a" + "b"'],
+    ['a number', '5'],
+    ['a wildcard', '-'],
+    ['an empty cell', ''],
+    ['invalid FEEL', '"x",'],
+  ])('lists nothing for %s', (_, unaryTests) => {
+    expect(listedStrings(unaryTests)).toEqual([])
   })
 })
