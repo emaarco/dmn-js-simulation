@@ -7,9 +7,11 @@ import { createElement } from 'inferno-create-element'
 import { Component } from 'inferno'
 import type { DecisionRequirementsDiagramStore } from '../simulation/DecisionRequirementsDiagramStore'
 import { InputField } from './InputField'
+import { untranslated, type Translate } from './utils/translate'
 
 export interface DecisionRequirementsDiagramPanelProps {
   store: DecisionRequirementsDiagramStore
+  translate?: Translate
 }
 
 export class DecisionRequirementsDiagramPanel extends Component<
@@ -37,6 +39,7 @@ export class DecisionRequirementsDiagramPanel extends Component<
 
   override render(): any {
     const { store } = this.props
+    const translate = this.props.translate ?? untranslated
     const model = store.getModel()
     if (!model) return null
     const values = store.getValues()
@@ -44,7 +47,7 @@ export class DecisionRequirementsDiagramPanel extends Component<
     return createElement(
       'div',
       { className: 'dmn-sim-decision-requirements-diagram-panel' },
-      createElement('div', { className: 'dmn-sim-decision-requirements-diagram-title' }, 'Simulate DRD'),
+      createElement('div', { className: 'dmn-sim-decision-requirements-diagram-title' }, translate('Simulate DRD')),
       createElement(
         'div',
         { className: 'dmn-sim-decision-requirements-diagram-fields' },
@@ -57,6 +60,7 @@ export class DecisionRequirementsDiagramPanel extends Component<
               input,
               value: values[input.id],
               onChange: (value: string) => store.setValue(input.id, value),
+              translate,
             }),
           ),
         ),
@@ -64,8 +68,16 @@ export class DecisionRequirementsDiagramPanel extends Component<
       createElement(
         'div',
         { className: 'dmn-sim-decision-requirements-diagram-actions' },
-        createElement('button', { type: 'button', className: 'dmn-sim-run', onClick: this.onRun }, 'Simulate'),
-        createElement('button', { type: 'button', className: 'dmn-sim-reset', onClick: this.onReset }, 'Reset'),
+        createElement(
+          'button',
+          { type: 'button', className: 'dmn-sim-run', onClick: this.onRun },
+          translate('Simulate'),
+        ),
+        createElement(
+          'button',
+          { type: 'button', className: 'dmn-sim-reset', onClick: this.onReset },
+          translate('Reset'),
+        ),
       ),
     )
   }

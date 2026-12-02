@@ -8,11 +8,13 @@ import { Component } from 'inferno'
 import type { RawValue } from '../domain/model'
 import { composeDuration, DURATION_UNITS, type DurationUnit } from './utils/duration'
 import { describeControl, durationParts, selectOptions, type ControlInput } from './utils/inputControl'
+import { untranslated, type Translate } from './utils/translate'
 
 export interface InputFieldProps {
   input: ControlInput
   value: RawValue
   onChange: (value: string) => void
+  translate?: Translate
 }
 
 interface InputFieldState {
@@ -50,6 +52,7 @@ export class InputField extends Component<InputFieldProps, InputFieldState> {
 
   override render(): any {
     const { input, value } = this.props
+    const translate = this.props.translate ?? untranslated
     const spec = describeControl(input)
 
     if (spec.kind === 'select') {
@@ -72,14 +75,14 @@ export class InputField extends Component<InputFieldProps, InputFieldState> {
           className: 'dmn-sim-input dmn-sim-duration-amount',
           type: 'number',
           min: '0',
-          placeholder: 'amount',
+          placeholder: translate('amount'),
           value: amount,
           onInput: this.onDurationAmount,
         }),
         createElement(
           'select',
           { className: 'dmn-sim-input dmn-sim-duration-unit', value: unit, onChange: this.onDurationUnit },
-          DURATION_UNITS.map(u => createElement('option', { value: u.value, key: u.value }, u.label)),
+          DURATION_UNITS.map(u => createElement('option', { value: u.value, key: u.value }, translate(u.label))),
         ),
       )
     }
@@ -87,7 +90,7 @@ export class InputField extends Component<InputFieldProps, InputFieldState> {
     return createElement('input', {
       className: 'dmn-sim-input',
       type: spec.htmlType,
-      placeholder: spec.placeholder,
+      placeholder: translate(spec.placeholder),
       min: spec.min,
       max: spec.max,
       value: value ?? '',

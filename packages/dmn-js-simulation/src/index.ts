@@ -29,6 +29,7 @@ export type {
   DecisionRequirementsDiagramEvaluationResult,
   EvaluationResult,
   HitPolicyResult,
+  Message,
   RuleOutput,
 } from './domain/results'
 

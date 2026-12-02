@@ -15,6 +15,7 @@ import type { ModdleElement } from '../../adapter/utils/moddle'
 import { DecisionRequirementsDiagramStore } from '../../simulation/DecisionRequirementsDiagramStore'
 import { ModelerBridge } from '../../simulation/ModelerBridge'
 import { DecisionRequirementsDiagramPanel } from '../../ui/DecisionRequirementsDiagramPanel'
+import type { Translate } from '../../ui/utils/translate'
 import type { EventBus, Injector } from '../dmnJsServices'
 import { DecisionResultOverlays, type Canvas, type ElementRegistry, type Overlays } from './DecisionResultOverlays'
 
@@ -28,6 +29,7 @@ export class DecisionRequirementsDiagramSimulation {
   private readonly reader = new DmnModdleReader()
   private readonly store: DecisionRequirementsDiagramStore
   private readonly parent: DmnJsParent | null
+  private readonly translate: Translate | undefined
   private panelHost?: HTMLElement
 
   constructor(
@@ -38,6 +40,7 @@ export class DecisionRequirementsDiagramSimulation {
     injector: Injector,
   ) {
     this.parent = injector.get('_parent', false)
+    this.translate = injector.get<Translate>('translate', false) ?? undefined
     this.store = new DecisionRequirementsDiagramStore(ModelerBridge.forParent(this.parent))
     const resultOverlays = new DecisionResultOverlays(canvas, elementRegistry, overlays)
     const unsubscribe = this.store.subscribe(() => resultOverlays.show(this.store))
@@ -63,7 +66,10 @@ export class DecisionRequirementsDiagramSimulation {
     if (this.panelHost) return
     this.panelHost = document.createElement('div')
     this.canvas.getContainer().appendChild(this.panelHost)
-    render(createElement(DecisionRequirementsDiagramPanel, { store: this.store }), this.panelHost)
+    render(
+      createElement(DecisionRequirementsDiagramPanel, { store: this.store, translate: this.translate }),
+      this.panelHost,
+    )
   }
 
   private unmountPanel(): void {

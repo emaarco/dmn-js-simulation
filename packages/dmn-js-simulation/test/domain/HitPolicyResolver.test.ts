@@ -54,7 +54,10 @@ describe('UNIQUE', () => {
 
   it('flags a violation when more than one rule matches', () => {
     const r = new HitPolicyResolver(makeModel('UNIQUE')).resolve([0, 1], outputs('A', 'B'))
-    expect(r.violation).toMatch(/UNIQUE hit policy violated/)
+    expect(r.violation).toEqual({
+      template: 'UNIQUE hit policy violated: {count} rules matched (expected at most one)',
+      replacements: { count: '2' },
+    })
     expect(r.reportedRuleIndices).toEqual([0])
   })
 })
@@ -69,7 +72,7 @@ describe('ANY', () => {
 
   it('flags a violation when matching rules disagree', () => {
     const r = new HitPolicyResolver(makeModel('ANY')).resolve([0, 1], outputs('OK', 'NO'))
-    expect(r.violation).toMatch(/ANY hit policy violated/)
+    expect(r.violation).toEqual({ template: 'ANY hit policy violated: matching rules produced different outputs' })
   })
 })
 
@@ -95,8 +98,9 @@ describe('PRIORITY / OUTPUT ORDER without output values', () => {
   it('flags a violation when >1 rule matches and no output ordering is defined', () => {
     const priority = new HitPolicyResolver(makeModel('PRIORITY')).resolve([0, 1], outputs('A', 'B'))
     const outputOrder = new HitPolicyResolver(makeModel('OUTPUT ORDER')).resolve([0, 1], outputs('A', 'B'))
-    expect(priority.violation).toMatch(/PRIORITY hit policy: no output values/)
-    expect(outputOrder.violation).toMatch(/OUTPUT ORDER hit policy: no output values/)
+    const noOrdering = '{policy} hit policy: no output values defined to order by — falling back to rule order'
+    expect(priority.violation).toEqual({ template: noOrdering, replacements: { policy: 'PRIORITY' } })
+    expect(outputOrder.violation).toEqual({ template: noOrdering, replacements: { policy: 'OUTPUT ORDER' } })
     // Falls back to table order rather than throwing.
     expect(priority.reportedRuleIndices).toEqual([0])
     expect(outputOrder.reportedRuleIndices).toEqual([0, 1])

@@ -18,6 +18,8 @@ function mount(props: InputFieldProps): HTMLElement {
   return container
 }
 
+const translate = (template: string): string => `«${template}»`
+
 function enter(element: HTMLInputElement | HTMLSelectElement, value: string, eventType: 'input' | 'change'): void {
   element.value = value
   element.dispatchEvent(new Event(eventType, { bubbles: true }))
@@ -63,5 +65,20 @@ describe('InputField', () => {
 
     enter(amount, '2', 'input')
     expect(onChange).toHaveBeenLastCalledWith('PT2H')
+  })
+
+  it('translates the duration placeholder and units', () => {
+    const container = mount({ input: { typeRef: 'duration' }, value: '', onChange: vi.fn(), translate })
+    const amount = container.querySelector<HTMLInputElement>('.dmn-sim-duration-amount')!
+    const units = Array.from(container.querySelectorAll('.dmn-sim-duration-unit option'), option => option.textContent)
+
+    expect(amount.placeholder).toBe('«amount»')
+    expect(units).toEqual(['«Years»', '«Months»', '«Days»', '«Hours»', '«Minutes»'])
+  })
+
+  it('translates the type a native field shows as its placeholder', () => {
+    const container = mount({ input: { typeRef: 'integer' }, value: '', onChange: vi.fn(), translate })
+
+    expect(container.querySelector('input')!.placeholder).toBe('«integer»')
   })
 })
