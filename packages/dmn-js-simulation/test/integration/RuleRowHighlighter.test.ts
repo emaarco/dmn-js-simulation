@@ -85,9 +85,28 @@ describe('RuleRowHighlighter', () => {
 
       container.querySelectorAll('tbody tr').forEach(row => (row.className = ''))
       highlighter.applyAfterRender()
+      expect(rowClasses(container)).toEqual(['', '', '', ''])
       vi.runAllTimers()
 
       expect(rowClasses(container)).toEqual(['dmn-sim-match', 'dmn-sim-candidate', '', ''])
+    })
+
+    it('drops a queued re-apply on dispose', () => {
+      vi.useFakeTimers()
+      vi.stubGlobal('requestAnimationFrame', undefined)
+      const container = renderedTable(3)
+      const store = new SimulationStore()
+      store.setModel(collectModel())
+      const highlighter = new RuleRowHighlighter({ getContainer: () => container }, store)
+      store.setValue(0, 'Fall')
+      store.run()
+
+      container.querySelectorAll('tbody tr').forEach(row => (row.className = ''))
+      highlighter.applyAfterRender()
+      highlighter.dispose()
+      vi.runAllTimers()
+
+      expect(rowClasses(container)).toEqual(['', '', '', ''])
     })
   })
 })
