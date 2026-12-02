@@ -12,6 +12,7 @@ import { createElement } from 'inferno-create-element'
 import { render } from 'inferno'
 import { DmnModdleReader } from '../../adapter/DmnModdleReader'
 import type { ModdleElement } from '../../adapter/utils/moddle'
+import type { DecisionRequirementsDiagramModel } from '../../domain/model'
 import { DecisionRequirementsDiagramStore } from '../../simulation/DecisionRequirementsDiagramStore'
 import { ModelerBridge } from '../../simulation/ModelerBridge'
 import { DecisionRequirementsDiagramPanel } from '../../ui/DecisionRequirementsDiagramPanel'
@@ -45,19 +46,31 @@ export class DecisionRequirementsDiagramSimulation {
     const resultOverlays = new DecisionResultOverlays(canvas, elementRegistry, overlays)
     const unsubscribe = this.store.subscribe(() => resultOverlays.show(this.store))
 
-    const onImportDone = (): void => this.refresh()
+    const onImportDone = (): void => {
+      this.store.setModel(this.readModel())
+      this.syncPanel()
+    }
+    const onElementsChanged = (): void => {
+      this.store.updateModel(this.readModel())
+      this.syncPanel()
+    }
     eventBus.on('import.done', onImportDone)
+    eventBus.on('elements.changed', onElementsChanged)
     eventBus.on('diagram.destroy', () => {
       eventBus.off('import.done', onImportDone)
+      eventBus.off('elements.changed', onElementsChanged)
       this.store.setModel(null)
       unsubscribe()
       this.unmountPanel()
     })
   }
 
-  private refresh(): void {
+  private readModel(): DecisionRequirementsDiagramModel | null {
     const definitions = this.parent?.getDefinitions?.()
-    this.store.setModel(definitions ? this.reader.readDecisionRequirementsDiagram(definitions) : null)
+    return definitions ? this.reader.readDecisionRequirementsDiagram(definitions) : null
+  }
+
+  private syncPanel(): void {
     if (this.store.isSimulatable()) this.mountPanel()
     else this.unmountPanel()
   }

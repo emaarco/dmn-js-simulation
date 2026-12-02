@@ -4,5 +4,6 @@ declare module 'dmn-moddle' {
   export class DmnModdle {
     constructor(...args: unknown[])
     fromXML(xml: string): Promise<{ rootElement: any }>
+    create(type: string, properties?: Record<string, unknown>): any
   }
 }

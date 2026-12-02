@@ -19,7 +19,8 @@ function fakeEventBus() {
 async function mount(fixture = 'chaining/discount.dmn', translate: unknown = null) {
   const xml = readFileSync(resolve(process.cwd(), 'test/fixtures', fixture), 'utf-8')
   const { rootElement } = await new DmnModdle().fromXML(xml)
-  const parent = { getDefinitions: () => rootElement as ModdleElement }
+  const definitions = rootElement as ModdleElement
+  const parent = { getDefinitions: () => definitions }
   const container = document.body.appendChild(document.createElement('div'))
   const markers = new Set<string>()
   const overlays: string[] = []
@@ -44,7 +45,19 @@ async function mount(fixture = 'chaining/discount.dmn', translate: unknown = nul
     injector as never,
   )
   eventBus.fire('import.done')
-  return { container, markers, overlays, eventBus, bridge: ModelerBridge.forParent(parent)! }
+  return { container, markers, overlays, eventBus, definitions, bridge: ModelerBridge.forParent(parent)! }
+}
+
+function drgElements(definitions: ModdleElement) {
+  return definitions.drgElement as ModdleElement[]
+}
+
+function drgElement(definitions: ModdleElement, id: string) {
+  return drgElements(definitions).find(element => element.id === id)!
+}
+
+function fieldLabels(container: HTMLElement) {
+  return Array.from(container.querySelectorAll('.dmn-sim-field-label')).map(label => label.textContent)
 }
 
 function type(input: HTMLInputElement, value: string) {
@@ -85,6 +98,38 @@ describe('DecisionRequirementsDiagramSimulation', () => {
     const { container } = await mount('chaining/discount.dmn', (template: string) => `«${template}»`)
     expect(container.querySelector('.dmn-sim-decision-requirements-diagram-title')!.textContent).toBe('«Simulate DRD»')
     expect(container.querySelector('.dmn-sim-run')!.textContent).toBe('«Simulate»')
+  })
+
+  it('shows the new name of an InputData renamed in the modeler', async () => {
+    const { container, eventBus, definitions } = await mount()
+    drgElement(definitions, 'InputData_Age').name = 'Years'
+    eventBus.fire('elements.changed')
+    expect(fieldLabels(container)).toEqual(['Years', 'Amount'])
+  })
+
+  it('keeps the entered values when the diagram is edited', async () => {
+    const { container, eventBus, definitions, markers } = await mount()
+    const [age, amount] = Array.from(container.querySelectorAll<HTMLInputElement>('input.dmn-sim-input'))
+    type(age, '25')
+    type(amount, '150')
+    drgElement(definitions, 'InputData_Age').name = 'Years'
+    eventBus.fire('elements.changed')
+    container.querySelector<HTMLButtonElement>('.dmn-sim-run')!.click()
+    expect([...markers]).toEqual(['Decision_Level', 'Decision_Discount'])
+  })
+
+  it('removes the panel once the last InputData is deleted and brings it back when a new one is added', async () => {
+    const { container, eventBus, definitions } = await mount()
+    const panel = () => container.querySelector('.dmn-sim-decision-requirements-diagram-panel')
+    definitions.drgElement = drgElements(definitions).filter(element => element.$type !== 'dmn:InputData')
+    eventBus.fire('elements.changed')
+    expect(panel()).toBeNull()
+
+    const moddle = definitions.$model as DmnModdle
+    drgElements(definitions).push(moddle.create('dmn:InputData', { id: 'InputData_Season', name: 'Season' }))
+    eventBus.fire('elements.changed')
+    expect(panel()).not.toBeNull()
+    expect(fieldLabels(container)).toEqual(['Season'])
   })
 
   it('shows no panel for a diagram with a single decision', async () => {

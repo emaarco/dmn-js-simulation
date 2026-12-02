@@ -82,6 +82,28 @@ describe('DecisionRequirementsDiagramStore', () => {
     expect(bridge.getTableReflection('Decision_Level')).toBeNull()
   })
 
+  it('keeps the run when an edit leaves the graph unchanged', async () => {
+    const bridge = new ModelerBridge()
+    const store = new DecisionRequirementsDiagramStore(bridge)
+    store.setModel(await discountModel())
+    store.setValue('InputData_Age', '25')
+    store.setValue('InputData_Amount', '150')
+    store.run()
+    store.updateModel(await discountModel())
+    expect(store.firedDecisionIds()).toEqual(['Decision_Level', 'Decision_Discount'])
+    expect(bridge.getTableReflection('Decision_Discount')).not.toBeNull()
+  })
+
+  it('keeps the values of InputData that survive an edit and drops those of deleted ones', async () => {
+    const store = new DecisionRequirementsDiagramStore(null)
+    const model = await discountModel()
+    store.setModel(model)
+    store.setValue('InputData_Age', '25')
+    store.setValue('InputData_Amount', '150')
+    store.updateModel({ ...model, inputData: model.inputData.filter(input => input.id !== 'InputData_Amount') })
+    expect(store.getValues()).toEqual({ InputData_Age: '25' })
+  })
+
   it('notifies subscribers on every change', async () => {
     const store = new DecisionRequirementsDiagramStore(null)
     const listener = vi.fn()
