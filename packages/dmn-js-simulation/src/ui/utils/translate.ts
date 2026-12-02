@@ -3,4 +3,4 @@ export type Translate = (template: string, replacements?: Record<string, string>
 
 /** The English text, for a viewer without a `translate` service. */
 export const untranslated: Translate = (template, replacements = {}) =>
-  template.replace(/{([^}]+)}/g, (_, key: string) => replacements[key] ?? `{${key}}`)
+  template.replace(/{([^{}]+)}/g, (_, key: string) => replacements[key] ?? `{${key}}`)
