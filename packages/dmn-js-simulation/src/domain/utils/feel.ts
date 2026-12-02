@@ -43,6 +43,23 @@ export function coerceValue(raw: RawValue, typeRef: string): unknown {
 }
 
 /**
+ * Read a string as the type of the column that compares it, where it reads as
+ * one: `'25'` in a number column is 25, `'true'` in a boolean column is true.
+ * Any string in a string column, and a string that doesn't read as the column's
+ * type (`'abc'` for a number, `'no'` for a boolean), stays as it is.
+ */
+export function readStringAsType(value: string, typeRef: string): unknown {
+  const kind = classifyType(typeRef)
+  if (kind === 'string') return value
+  if (kind === 'boolean') {
+    if (value === 'true') return true
+    if (value === 'false') return false
+    return value
+  }
+  return coerceValue(value, typeRef) ?? value
+}
+
+/**
  * Evaluate a FEEL unary test against a value (bound to `?`).
  * Returns false on any parse/evaluation error rather than throwing.
  */

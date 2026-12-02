@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { coerceValue, evaluateUnaryTest, evaluateExpression, temporalToIso } from '../../../src/domain/utils/feel'
+import {
+  coerceValue,
+  evaluateExpression,
+  evaluateUnaryTest,
+  readStringAsType,
+  temporalToIso,
+} from '../../../src/domain/utils/feel'
 
 describe('coerceValue', () => {
   it('coerces numeric types to numbers', () => {
@@ -68,5 +74,33 @@ describe('evaluateExpression', () => {
 
   it('returns null instead of throwing on invalid FEEL', () => {
     expect(evaluateExpression('@@@', {})).toBeNull()
+  })
+})
+
+describe('readStringAsType', () => {
+  it.each([
+    ['25', 'integer', 25],
+    ['2.5', 'double', 2.5],
+    ['true', 'boolean', true],
+    ['false', 'boolean', false],
+  ])('reads %j in a %s column as %j', (value, typeRef, expected) => {
+    expect(readStringAsType(value, typeRef)).toBe(expected)
+  })
+
+  it('reads a date string in a date column as a FEEL date', () => {
+    expect(evaluateUnaryTest('< date("2027-01-01")', readStringAsType('2026-12-02', 'date'))).toBe(true)
+  })
+
+  it.each([
+    ['abc', 'integer'],
+    ['', 'integer'],
+    ['no', 'boolean'],
+    ['TRUE', 'boolean'],
+    ['not a date', 'date'],
+    ['', 'string'],
+    ['25', 'string'],
+    ['25', 'Any'],
+  ])('keeps %j in a %s column as it is', (value, typeRef) => {
+    expect(readStringAsType(value, typeRef)).toBe(value)
   })
 })

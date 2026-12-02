@@ -187,4 +187,53 @@ describe('DecisionRequirementsDiagramEvaluator', () => {
     const result = new DecisionRequirementsDiagramEvaluator(model).evaluate({})
     expect(result.results.Tier.value).toBe('gold')
   })
+
+  it('reads an untyped input data by the type of the column that uses it', () => {
+    const model = ageGroupModel('Any')
+    const result = new DecisionRequirementsDiagramEvaluator(model).evaluate({ InputData_Age: '25' })
+    expect(result.results.Group.value).toBe('adult')
+    expect(result.results.Group.inputs).toEqual(['25'])
+  })
+
+  it('keeps an input data that does not read as the column type as it is, not as missing', () => {
+    const model = ageGroupModel('Any')
+    const result = new DecisionRequirementsDiagramEvaluator(model).evaluate({ InputData_Age: 'abc' })
+    expect(result.results.Group.inputs).toEqual(['abc'])
+  })
+
+  it('reports a column whose expression yields nothing as null', () => {
+    const model = ageGroupModel('integer')
+    const result = new DecisionRequirementsDiagramEvaluator(model).evaluate({})
+    expect(result.results.Group.inputs).toEqual([null])
+  })
 })
+
+/** One table reading the input data `Age`, typed `inputDataTypeRef`, through an integer column. */
+function ageGroupModel(inputDataTypeRef: string): DecisionRequirementsDiagramModel {
+  return {
+    inputData: [{ id: 'InputData_Age', name: 'Age', label: 'Age', typeRef: inputDataTypeRef }],
+    decisions: [
+      {
+        id: 'Group',
+        name: 'Group',
+        variableName: 'Group',
+        requiredDecisionIds: [],
+        requiredInputIds: ['InputData_Age'],
+        logic: {
+          kind: 'decisionTable',
+          model: {
+            decisionId: 'Group',
+            decisionName: 'Group',
+            hitPolicy: 'FIRST',
+            inputs: [{ id: 'i', label: 'Age', expression: 'Age', typeRef: 'integer', options: [] }],
+            outputs: [{ id: 'o', name: 'Group', label: 'Group', typeRef: 'string', priorityValues: [] }],
+            rules: [
+              { id: 'r1', inputEntries: ['>= 18'], outputEntries: ['"adult"'] },
+              { id: 'r2', inputEntries: ['-'], outputEntries: ['"minor"'] },
+            ],
+          },
+        },
+      },
+    ],
+  }
+}
