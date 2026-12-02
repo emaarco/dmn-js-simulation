@@ -16,7 +16,7 @@ function fakeEventBus() {
   }
 }
 
-async function mount(fixture = 'chaining/discount.dmn') {
+async function mount(fixture = 'chaining/discount.dmn', translate: unknown = null) {
   const xml = readFileSync(resolve(process.cwd(), 'test/fixtures', fixture), 'utf-8')
   const { rootElement } = await new DmnModdle().fromXML(xml)
   const parent = { getDefinitions: () => rootElement as ModdleElement }
@@ -33,7 +33,8 @@ async function mount(fixture = 'chaining/discount.dmn') {
     add: (el: { id: string }) => overlays.push(el.id),
     remove: () => overlays.splice(0),
   }
-  const injector = { get: (name: string) => (name === '_parent' ? parent : null) }
+  const services: Record<string, unknown> = { _parent: parent, translate }
+  const injector = { get: (name: string) => services[name] ?? null }
   const eventBus = fakeEventBus()
   new DecisionRequirementsDiagramSimulation(
     eventBus as never,
@@ -78,6 +79,12 @@ describe('DecisionRequirementsDiagramSimulation', () => {
     expect(container.querySelector('.dmn-sim-decision-requirements-diagram-panel')).not.toBeNull()
     eventBus.fire('diagram.destroy')
     expect(container.querySelector('.dmn-sim-decision-requirements-diagram-panel')).toBeNull()
+  })
+
+  it("renders the panel in the viewer's language", async () => {
+    const { container } = await mount('chaining/discount.dmn', (template: string) => `«${template}»`)
+    expect(container.querySelector('.dmn-sim-decision-requirements-diagram-title')!.textContent).toBe('«Simulate DRD»')
+    expect(container.querySelector('.dmn-sim-run')!.textContent).toBe('«Simulate»')
   })
 
   it('shows no panel for a diagram with a single decision', async () => {
