@@ -32,6 +32,7 @@ export class DecisionRequirementsDiagramSimulation {
   private readonly parent: DmnJsParent | null
   private readonly translate: Translate | undefined
   private panelHost?: HTMLElement
+  private lastImportedDefinitions?: ModdleElement
 
   constructor(
     eventBus: EventBus,
@@ -44,14 +45,21 @@ export class DecisionRequirementsDiagramSimulation {
     this.translate = injector.get<Translate>('translate', false) ?? undefined
     this.store = new DecisionRequirementsDiagramStore(ModelerBridge.forParent(this.parent))
     const resultOverlays = new DecisionResultOverlays(canvas, elementRegistry, overlays)
-    const unsubscribe = this.store.subscribe(() => resultOverlays.show(this.store))
+    const drawLastRun = (): void => resultOverlays.show(this.store)
+    const unsubscribe = this.store.subscribe(drawLastRun)
 
+    // dmn-js imports the same definitions again when the user comes back from a decision table.
     const onImportDone = (): void => {
-      this.store.setModel(this.readModel())
+      const definitions = this.parent?.getDefinitions?.()
+      const isSameFile = !!definitions && definitions === this.lastImportedDefinitions
+      if (isSameFile) this.store.updateModel(this.readModel(definitions))
+      else this.store.setModel(this.readModel(definitions))
+      this.lastImportedDefinitions = definitions
+      drawLastRun()
       this.syncPanel()
     }
     const onElementsChanged = (): void => {
-      this.store.updateModel(this.readModel())
+      this.store.updateModel(this.readModel(this.parent?.getDefinitions?.()))
       this.syncPanel()
     }
     eventBus.on('import.done', onImportDone)
@@ -65,8 +73,7 @@ export class DecisionRequirementsDiagramSimulation {
     })
   }
 
-  private readModel(): DecisionRequirementsDiagramModel | null {
-    const definitions = this.parent?.getDefinitions?.()
+  private readModel(definitions: ModdleElement | undefined): DecisionRequirementsDiagramModel | null {
     return definitions ? this.reader.readDecisionRequirementsDiagram(definitions) : null
   }
 

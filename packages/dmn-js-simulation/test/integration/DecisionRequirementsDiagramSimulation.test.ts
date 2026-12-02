@@ -16,10 +16,14 @@ function fakeEventBus() {
   }
 }
 
-async function mount(fixture = 'chaining/discount.dmn', translate: unknown = null) {
+async function readDefinitions(fixture: string) {
   const xml = readFileSync(resolve(process.cwd(), 'test/fixtures', fixture), 'utf-8')
   const { rootElement } = await new DmnModdle().fromXML(xml)
-  const definitions = rootElement as ModdleElement
+  return rootElement as ModdleElement
+}
+
+async function mount(fixture = 'chaining/discount.dmn', translate: unknown = null) {
+  const definitions = await readDefinitions(fixture)
   const parent = { getDefinitions: () => definitions }
   const container = document.body.appendChild(document.createElement('div'))
   const markers = new Set<string>()
@@ -45,7 +49,20 @@ async function mount(fixture = 'chaining/discount.dmn', translate: unknown = nul
     injector as never,
   )
   eventBus.fire('import.done')
-  return { container, markers, overlays, eventBus, definitions, bridge: ModelerBridge.forParent(parent)! }
+  const redrawCanvas = () => {
+    markers.clear()
+    overlays.splice(0)
+  }
+  return {
+    container,
+    markers,
+    overlays,
+    eventBus,
+    definitions,
+    parent,
+    redrawCanvas,
+    bridge: ModelerBridge.forParent(parent)!,
+  }
 }
 
 function drgElements(definitions: ModdleElement) {
@@ -65,6 +82,18 @@ function type(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event('input'))
 }
 
+function fieldInputs(container: HTMLElement) {
+  return Array.from(container.querySelectorAll<HTMLInputElement>('input.dmn-sim-input'))
+}
+
+/** Age 25 and amount 150 fire both decisions of the discount fixture. */
+function enterAgeAndAmount(container: HTMLElement) {
+  const [age, amount] = fieldInputs(container)
+  type(age, '25')
+  type(amount, '150')
+  return [age, amount]
+}
+
 describe('DecisionRequirementsDiagramSimulation', () => {
   afterEach(() => {
     document.body.innerHTML = ''
@@ -72,9 +101,7 @@ describe('DecisionRequirementsDiagramSimulation', () => {
 
   it('marks fired decisions after a run and clears them on reset', async () => {
     const { container, markers, overlays, bridge } = await mount()
-    const [age, amount] = Array.from(container.querySelectorAll<HTMLInputElement>('input.dmn-sim-input'))
-    type(age, '25')
-    type(amount, '150')
+    const [age] = enterAgeAndAmount(container)
     container.querySelector<HTMLButtonElement>('.dmn-sim-run')!.click()
 
     expect([...markers]).toEqual(['Decision_Level', 'Decision_Discount'])
@@ -109,9 +136,7 @@ describe('DecisionRequirementsDiagramSimulation', () => {
 
   it('keeps the entered values when the diagram is edited', async () => {
     const { container, eventBus, definitions, markers } = await mount()
-    const [age, amount] = Array.from(container.querySelectorAll<HTMLInputElement>('input.dmn-sim-input'))
-    type(age, '25')
-    type(amount, '150')
+    enterAgeAndAmount(container)
     drgElement(definitions, 'InputData_Age').name = 'Years'
     eventBus.fire('elements.changed')
     container.querySelector<HTMLButtonElement>('.dmn-sim-run')!.click()
@@ -130,6 +155,47 @@ describe('DecisionRequirementsDiagramSimulation', () => {
     eventBus.fire('elements.changed')
     expect(panel()).not.toBeNull()
     expect(fieldLabels(container)).toEqual(['Season'])
+  })
+
+  it('keeps the entered values when the user comes back from a decision table', async () => {
+    const { container, eventBus, markers } = await mount()
+    enterAgeAndAmount(container)
+    eventBus.fire('import.done')
+    container.querySelector<HTMLButtonElement>('.dmn-sim-run')!.click()
+    expect([...markers]).toEqual(['Decision_Level', 'Decision_Discount'])
+  })
+
+  it('draws the last run again when the user comes back from a decision table', async () => {
+    const { container, eventBus, markers, overlays, redrawCanvas } = await mount()
+    enterAgeAndAmount(container)
+    container.querySelector<HTMLButtonElement>('.dmn-sim-run')!.click()
+    redrawCanvas()
+    eventBus.fire('import.done')
+    expect([...markers]).toEqual(['Decision_Level', 'Decision_Discount'])
+    expect(overlays).toHaveLength(2)
+  })
+
+  it('drops the last run but keeps the values when a decision table was edited before coming back', async () => {
+    const { container, eventBus, markers, definitions, redrawCanvas } = await mount()
+    enterAgeAndAmount(container)
+    container.querySelector<HTMLButtonElement>('.dmn-sim-run')!.click()
+    const levelTable = drgElement(definitions, 'Decision_Level').decisionLogic as ModdleElement
+    const [youngRule] = levelTable.rule as ModdleElement[]
+    const [ageCondition] = youngRule.inputEntry as ModdleElement[]
+    ageCondition.text = '< 20'
+    redrawCanvas()
+    eventBus.fire('import.done')
+    expect(markers.size).toBe(0)
+    expect(fieldInputs(container).map(input => input.value)).toEqual(['25', '150'])
+  })
+
+  it('clears the entered values when another file is opened', async () => {
+    const { container, eventBus, parent } = await mount()
+    enterAgeAndAmount(container)
+    const otherFile = await readDefinitions('chaining/discount.dmn')
+    parent.getDefinitions = () => otherFile
+    eventBus.fire('import.done')
+    expect(fieldInputs(container).map(input => input.value)).toEqual(['', ''])
   })
 
   it('shows no panel for a diagram with a single decision', async () => {
