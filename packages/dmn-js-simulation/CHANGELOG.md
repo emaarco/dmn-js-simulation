@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.1](https://github.com/emaarco/dmn-js-simulation/compare/v0.5.0...v0.5.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* fill placeholders in linear time in the English fallback ([#93](https://github.com/emaarco/dmn-js-simulation/issues/93)) ([a3ccb24](https://github.com/emaarco/dmn-js-simulation/commit/a3ccb2436c70f0de84e0b8f6de654b294914294c))
+* highlight rule rows in hosts without requestAnimationFrame ([#96](https://github.com/emaarco/dmn-js-simulation/issues/96)) ([06ab339](https://github.com/emaarco/dmn-js-simulation/commit/06ab339b8309548254d278cdea6182424558a970))
+* publish type declarations that resolve under Node16 and for require ([#97](https://github.com/emaarco/dmn-js-simulation/issues/97)) ([e572d29](https://github.com/emaarco/dmn-js-simulation/commit/e572d29d7255ddf63b57dce60925b13fe1d3d166))
+* read a DRD value by the type of the column that uses it ([#95](https://github.com/emaarco/dmn-js-simulation/issues/95)) ([a579193](https://github.com/emaarco/dmn-js-simulation/commit/a579193cd4c10abeac56ca29b108ac135afb6b17))
+
 ## [0.5.0](https://github.com/emaarco/dmn-js-simulation/compare/v0.4.1...v0.5.0) (2026-12-02)
 
 
