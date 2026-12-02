@@ -20,9 +20,14 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./assets/*": "./dist/assets/*"
   },
@@ -37,6 +42,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:distro": "node test/distro/smoke.mjs",
+    "test:types": "attw --pack .",
     "typecheck": "tsc --noEmit",
     "lint:deps": "depcruise src --config .dependency-cruiser.cjs --output-type err"
   },
@@ -57,6 +63,7 @@
     }
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
     "@rollup/plugin-node-resolve": "16.0.3",
     "@rollup/plugin-typescript": "12.3.1",
     "@types/node": "26.6.11",
@@ -67,6 +74,7 @@
     "inferno-create-element": "5.6.3",
     "jsdom": "31.0.1",
     "rollup": "4.68.8",
+    "rollup-plugin-dts": "6.5.1",
     "tslib": "2.9.1",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

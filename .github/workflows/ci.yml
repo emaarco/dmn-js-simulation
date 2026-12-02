@@ -52,6 +52,9 @@ jobs:
       - name: Distro smoke test
         run: npm run test:distro -w @emaarco/dmn-js-simulation
 
+      - name: Published types resolve (Node16, bundler, CJS and ESM)
+        run: npm run test:types -w @emaarco/dmn-js-simulation
+
       # E2E drives a real browser and is Node-version-agnostic — run it once, on 22.
       - name: Install Playwright browser
         if: matrix.node-version == 22
