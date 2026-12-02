@@ -195,6 +195,12 @@ describe('DecisionRequirementsDiagramEvaluator', () => {
     expect(result.results.Group.inputs).toEqual([25])
   })
 
+  it('keeps an input data that does not read as the column type as it is, not as missing', () => {
+    const model = ageGroupModel('Any')
+    const result = new DecisionRequirementsDiagramEvaluator(model).evaluate({ InputData_Age: 'abc' })
+    expect(result.results.Group.inputs).toEqual(['abc'])
+  })
+
   it('reports a column whose expression yields nothing as null', () => {
     const model = ageGroupModel('integer')
     const result = new DecisionRequirementsDiagramEvaluator(model).evaluate({})
