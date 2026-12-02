@@ -100,15 +100,17 @@ export class DecisionRequirementsDiagramEvaluator {
 
     if (logic.kind === 'decisionTable') {
       // Resolve each table input from the context via its FEEL input expression.
-      // A string takes the column's type, so an InputData typed `Any` (dmn-js's
-      // default) still compares as a number, boolean or date; any other FEEL
-      // value (a number, a context, a list, null) is already typed.
-      const values = logic.model.inputs.map(input => {
-        const value = input.expression ? evaluateExpression(input.expression, context) : undefined
+      const inputs = logic.model.inputs.map(input =>
+        input.expression ? evaluateExpression(input.expression, context) : undefined,
+      ) as RawValue[]
+      // A string compares as the column's type, so an InputData typed `Any`
+      // (dmn-js's default) still matches as a number, boolean or date. The
+      // reported inputs keep the string, which the table's form reads back.
+      const comparedValues = logic.model.inputs.map((input, ci) => {
+        const value = inputs[ci]
         return typeof value === 'string' ? readStringAsType(value, input.typeRef) : value
       })
-      const table = new DecisionTableEvaluator(logic.model).evaluateFeelValues(values)
-      const inputs = values as RawValue[]
+      const table = new DecisionTableEvaluator(logic.model).evaluateFeelValues(comparedValues)
       return { decisionId: decision.id, value: this.decisionTableValue(logic.model, table), table, inputs }
     }
 
