@@ -43,10 +43,11 @@ export function coerceValue(raw: RawValue, typeRef: string): unknown {
 }
 
 /**
- * Read a string as the type of the column that compares it, where it reads as
- * one: `'25'` in a number column is 25, `'true'` in a boolean column is true.
- * Any string in a string column, and a string that doesn't read as the column's
- * type (`'abc'` for a number, `'no'` for a boolean), stays as it is.
+ * Read a string as the type of the column that compares it: `'25'` in a number
+ * column is 25, `'true'` in a boolean column is true. A string that doesn't read
+ * as the column's type (`'abc'` for a number, `'no'` for a boolean) is missing
+ * (`undefined`), as in the decision table's form. Any string in a string column
+ * stays as it is.
  */
 export function readStringAsType(value: string, typeRef: string): unknown {
   const kind = classifyType(typeRef)
@@ -54,9 +55,9 @@ export function readStringAsType(value: string, typeRef: string): unknown {
   if (kind === 'boolean') {
     if (value === 'true') return true
     if (value === 'false') return false
-    return value
+    return undefined
   }
-  return coerceValue(value, typeRef) ?? value
+  return coerceValue(value, typeRef)
 }
 
 /**

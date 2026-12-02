@@ -195,9 +195,10 @@ describe('DecisionRequirementsDiagramEvaluator', () => {
     expect(result.results.Group.inputs).toEqual(['25'])
   })
 
-  it('keeps an input data that does not read as the column type as it is, not as missing', () => {
+  it('compares an input data that does not read as the column type as missing, and reports it as entered', () => {
     const model = ageGroupModel('Any')
     const result = new DecisionRequirementsDiagramEvaluator(model).evaluate({ InputData_Age: 'abc' })
+    expect(result.results.Group.value).toBe('minor')
     expect(result.results.Group.inputs).toEqual(['abc'])
   })
 

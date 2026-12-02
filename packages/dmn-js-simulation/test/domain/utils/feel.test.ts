@@ -93,16 +93,21 @@ describe('readStringAsType', () => {
   })
 
   it.each([
-    ['abc', 'integer'],
-    ['', 'integer'],
-    ['no', 'boolean'],
-    ['TRUE', 'boolean'],
-    ['not a date', 'date'],
     ['', 'string'],
     ['25', 'string'],
     ['25', 'Any'],
   ])('keeps %j in a %s column as it is', (value, typeRef) => {
     expect(readStringAsType(value, typeRef)).toBe(value)
+  })
+
+  it.each([
+    ['abc', 'integer'],
+    ['', 'integer'],
+    ['no', 'boolean'],
+    ['TRUE', 'boolean'],
+    ['not a date', 'date'],
+  ])('reads %j in a %s column as missing', (value, typeRef) => {
+    expect(readStringAsType(value, typeRef)).toBeUndefined()
   })
 })
 
