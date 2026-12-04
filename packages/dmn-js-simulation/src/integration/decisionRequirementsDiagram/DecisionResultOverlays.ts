@@ -38,7 +38,7 @@ export class DecisionResultOverlays {
   ) {}
 
   show(store: DecisionRequirementsDiagramStore): void {
-    this.clear()
+    this.hide()
     const result = store.getResult()
     if (!result) return
     for (const decisionId of store.firedDecisionIds()) {
@@ -53,7 +53,7 @@ export class DecisionResultOverlays {
     }
   }
 
-  private clear(): void {
+  hide(): void {
     for (const id of this.markedIds) {
       const element = this.elementRegistry.get(id)
       if (element) this.canvas.removeMarker(element, FIRED_MARKER)

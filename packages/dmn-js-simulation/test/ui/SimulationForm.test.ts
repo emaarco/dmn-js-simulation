@@ -5,6 +5,7 @@ import { Component, render } from 'inferno'
 import type { DecisionModel } from '../../src/domain/model'
 import { SimulationStore } from '../../src/simulation/SimulationStore'
 import { SimulationForm } from '../../src/ui/SimulationForm'
+import { fakeEventBus } from '../support/fakeEventBus'
 
 const translate = (template: string): string => `«${template}»`
 
@@ -55,5 +56,16 @@ describe('SimulationForm', () => {
       ['Simulate', 'Run the simulation'],
       ['Reset', ''],
     ])
+  })
+
+  it('renders nothing while the simulation is off and appears once it is switched on', () => {
+    let active = false
+    const eventBus = fakeEventBus()
+    const container = mountForm({ eventBus, dmnSimulation: { isActive: () => active } })
+    expect(container.querySelector('.dmn-sim')).toBeNull()
+
+    active = true
+    eventBus.fire('dmnSimulation.toggle', { active })
+    expect(container.querySelector('.dmn-sim')).not.toBeNull()
   })
 })

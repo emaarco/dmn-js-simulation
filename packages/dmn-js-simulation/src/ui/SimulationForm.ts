@@ -4,6 +4,9 @@
  * the hit-policy outcome. It is an Inferno component so dmn-js renders it into
  * its own component tree via the `table.before` slot.
  *
+ * It renders nothing while the `dmnSimulation` service reports the simulation
+ * off, and follows its `dmnSimulation.toggle` event.
+ *
  * The component is a thin view over `SimulationStore`: it reads the model /
  * values / result and calls back into the store. Row highlighting is a separate
  * concern handled by the integration layer, which also subscribes to the store.
@@ -11,29 +14,46 @@
 import { createElement } from 'inferno-create-element'
 import { Component } from 'inferno'
 import type { SimulationStore } from '../simulation/SimulationStore'
+import { TOGGLE_EVENT } from '../simulation/SimulationSwitch'
 import { InputField } from './InputField'
 import { ResultBar } from './ResultBar'
 import { untranslated, type Translate } from './utils/translate'
 
+interface SimulationActivity {
+  isActive(): boolean
+}
+interface ToggleEvents {
+  on(event: string, callback: () => void): void
+  off(event: string, callback: () => void): void
+}
+
 export class SimulationForm extends Component<Record<string, never>, { tick: number }> {
   private readonly store: SimulationStore
   private readonly translate: Translate
+  private readonly activity: SimulationActivity | null
+  private readonly events: ToggleEvents | null
   private unsubscribe?: () => void
 
   constructor(props: Record<string, never>, context: any) {
     super(props, context)
     this.store = context.injector.get('simulationStore')
     this.translate = context.injector.get('translate', false) ?? untranslated
+    this.activity = context.injector.get('dmnSimulation', false)
+    this.events = context.injector.get('eventBus', false)
     this.state = { tick: 0 }
   }
 
   override componentWillMount(): void {
-    this.unsubscribe = this.store.subscribe(() => this.setState({ tick: this.state!.tick + 1 }))
+    this.unsubscribe = this.store.subscribe(this.rerender)
+    this.events?.on(TOGGLE_EVENT, this.rerender)
   }
 
   override componentWillUnmount(): void {
     this.unsubscribe?.()
+    this.events?.off(TOGGLE_EVENT, this.rerender)
   }
+
+  private readonly rerender = () => this.setState({ tick: this.state!.tick + 1 })
 
   private readonly onSubmit = (event: Event) => {
     event.preventDefault()
@@ -46,7 +66,7 @@ export class SimulationForm extends Component<Record<string, never>, { tick: num
 
   override render(): any {
     const model = this.store.getModel()
-    if (!model) return null
+    if (!model || this.activity?.isActive() === false) return null
 
     const values = this.store.getValues()
     const result = this.store.getResult()

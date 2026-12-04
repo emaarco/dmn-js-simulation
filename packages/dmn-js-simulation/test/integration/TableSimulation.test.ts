@@ -4,6 +4,8 @@ import { TableSimulation } from '../../src/integration/table/TableSimulation'
 import { ModelerBridge } from '../../src/simulation/ModelerBridge'
 import { SimulationStore } from '../../src/simulation/SimulationStore'
 import type { DecisionModel } from '../../src/domain/model'
+import { DmnSimulation } from '../../src/integration/DmnSimulation'
+import { fakeEventBus } from '../support/fakeEventBus'
 
 /** Minimal single-input model whose decisionId matches the reflected result. */
 function model(): DecisionModel {
@@ -17,30 +19,13 @@ function model(): DecisionModel {
   }
 }
 
-/** A tiny recording event bus mirroring the on/off/fire surface we use. */
-function fakeEventBus() {
-  const handlers = new Map<string, Set<(...a: unknown[]) => void>>()
-  return {
-    on(event: string, cb: (...a: unknown[]) => void) {
-      const set = handlers.get(event) ?? new Set()
-      set.add(cb)
-      handlers.set(event, set)
-    },
-    off(event: string, cb: (...a: unknown[]) => void) {
-      handlers.get(event)?.delete(cb)
-    },
-    fire(event: string, ...args: unknown[]) {
-      for (const cb of [...(handlers.get(event) ?? [])]) cb(...args)
-    },
-  }
-}
-
-function makeTable(parent: object, store: SimulationStore) {
+function makeTable(parent: object, store: SimulationStore, container = document.createElement('div')) {
   const eventBus = fakeEventBus()
   const injector = { get: <T>(name: string) => (name === '_parent' ? (parent as unknown as T) : null) }
-  const renderer = { getContainer: () => document.createElement('div') }
+  const renderer = { getContainer: () => container }
   const sheet = { getRoot: () => ({ businessObject: undefined }) }
   const components = { onGetComponent: () => undefined }
+  const simulation = new DmnSimulation(eventBus as never, injector as never)
   const table = new TableSimulation(
     eventBus as never,
     sheet as never,
@@ -48,8 +33,9 @@ function makeTable(parent: object, store: SimulationStore) {
     components as never,
     store,
     injector as never,
+    simulation,
   )
-  return { table, eventBus }
+  return { table, eventBus, simulation }
 }
 
 const drdResult = {
@@ -99,5 +85,24 @@ describe('TableSimulation lifecycle', () => {
 
     bridge.clear()
     expect(store.getResult()).toBeNull() // sticky-result bug fixed
+  })
+
+  it('hides the rule highlight while the simulation is off and keeps the inputs', () => {
+    const container = document.createElement('div')
+    container.innerHTML = '<table><tbody><tr><td data-row-id="r1">1</td></tr></tbody></table>'
+    const store = new SimulationStore()
+    store.setModel(model())
+    const { simulation } = makeTable({}, store, container)
+    store.setValue(0, 'Winter')
+    store.run()
+    const row = container.querySelector('tr')!
+    expect(row.className).toBe('dmn-sim-match')
+
+    simulation.toggle(false)
+    expect(row.className).toBe('')
+    expect(store.getValues()).toEqual(['Winter'])
+
+    simulation.toggle(true)
+    expect(row.className).toBe('dmn-sim-match')
   })
 })
