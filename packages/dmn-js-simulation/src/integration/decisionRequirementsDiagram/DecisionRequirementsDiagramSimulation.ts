@@ -18,7 +18,12 @@ import { ModelerBridge } from '../../simulation/ModelerBridge'
 import { DecisionRequirementsDiagramPanel } from '../../ui/DecisionRequirementsDiagramPanel'
 import type { Translate } from '../../ui/utils/translate'
 import { TOGGLE_EVENT } from '../../simulation/SimulationSwitch'
-import type { DmnSimulation, DmnSimulationConfig } from '../DmnSimulation'
+import {
+  AVAILABILITY_EVENT,
+  type DmnSimulation,
+  type DmnSimulationAvailabilityEvent,
+  type DmnSimulationConfig,
+} from '../DmnSimulation'
 import { InfernoMount } from '../InfernoMount'
 import { ViewHost } from '../ViewHost'
 import type { EventBus, Injector } from '../dmnJsServices'
@@ -48,7 +53,7 @@ export class DecisionRequirementsDiagramSimulation {
   private lastImportedDefinitions?: ModdleElement
 
   constructor(
-    eventBus: EventBus,
+    private readonly eventBus: EventBus,
     private readonly canvas: Canvas,
     elementRegistry: ElementRegistry,
     overlays: Overlays,
@@ -67,6 +72,7 @@ export class DecisionRequirementsDiagramSimulation {
     this.translate = injector.get<Translate>('translate', false) ?? undefined
     this.store = new DecisionRequirementsDiagramStore(ModelerBridge.forParent(this.parent))
     this.store.setEvaluateOn(config?.evaluateOn ?? 'run')
+    this.syncAvailability()
     const resultOverlays = new DecisionResultOverlays(canvas, elementRegistry, overlays)
     const drawLastRun = (): void => {
       if (simulation.isActive()) resultOverlays.show(this.store)
@@ -87,10 +93,12 @@ export class DecisionRequirementsDiagramSimulation {
       else this.store.setModel(this.readModel(definitions))
       this.lastImportedDefinitions = definitions
       drawLastRun()
+      this.syncAvailability()
       this.syncPanel()
     }
     const onElementsChanged = (): void => {
       this.store.updateModel(this.readModel(this.parent?.getDefinitions?.()))
+      this.syncAvailability()
       this.syncPanel()
     }
     eventBus.on('import.done', onImportDone)
@@ -109,6 +117,13 @@ export class DecisionRequirementsDiagramSimulation {
 
   private readModel(definitions: ModdleElement | undefined): DecisionRequirementsDiagramModel | null {
     return definitions ? this.reader.readDecisionRequirementsDiagram(definitions) : null
+  }
+
+  private syncAvailability(): void {
+    const available = this.store.isSimulatable()
+    if (available === this.simulation.isAvailable()) return
+    const event: DmnSimulationAvailabilityEvent = { available }
+    this.eventBus.fire(AVAILABILITY_EVENT, event)
   }
 
   private syncPanel(): void {

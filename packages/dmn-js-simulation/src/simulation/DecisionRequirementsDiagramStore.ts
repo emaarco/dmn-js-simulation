@@ -35,9 +35,9 @@ export class DecisionRequirementsDiagramStore extends Observable {
     return this.result
   }
 
-  /** A lone decision is covered by the table simulation; only a real graph with inputs is worth simulating. */
+  /** A graph needs a decision to evaluate and an InputData to enter a value for. */
   isSimulatable(): boolean {
-    return !!this.model && this.model.decisions.length > 1 && this.model.inputData.length > 0
+    return !!this.model && this.model.decisions.length > 0 && this.model.inputData.length > 0
   }
 
   setModel(model: DecisionRequirementsDiagramModel | null): void {
