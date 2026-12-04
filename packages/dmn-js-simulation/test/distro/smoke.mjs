@@ -50,10 +50,13 @@ for (const [label, mod] of [
   ]) {
     const [kind, Service] = viewModule.dmnSimulation ?? []
     assert.equal(kind, 'type', `${label} ${view} module has no dmnSimulation service`)
-    assert.ok(
-      typeof Service.prototype.toggle === 'function' && typeof Service.prototype.isActive === 'function',
-      `${label} ${view} dmnSimulation service lacks toggle/isActive`,
-    )
+    for (const member of ['toggle', 'isActive', 'isAvailable']) {
+      assert.equal(
+        typeof Service.prototype[member],
+        'function',
+        `${label} ${view} dmnSimulation service lacks ${member}`,
+      )
+    }
   }
 }
 

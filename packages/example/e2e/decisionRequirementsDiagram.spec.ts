@@ -82,7 +82,7 @@ test('reset clears the DRD markers and summary', async ({ page }) => {
   await expect(page.locator('.dmn-sim-badge')).toHaveCount(0)
 })
 
-test('does not show the DRD panel for a single-decision model', async ({ page }) => {
+test('does not show the DRD panel for a decision without input data', async ({ page }) => {
   // Switch to a single-decision table model and open its DRD view.
   await selectExample(page, '/hit-policies/first.dmn')
   await page.evaluate(() => {
@@ -90,8 +90,24 @@ test('does not show the DRD panel for a single-decision model', async ({ page })
     const drd = m.getViews().find((v: any) => v.type === 'drd')
     if (drd) m.open(drd)
   })
-  // A lone decision is covered by the table simulation → no redundant DRD panel.
+  // Without an input data there is nothing to enter → no DRD panel.
   await expect(page.locator('.dmn-sim-decision-requirements-diagram-panel')).toHaveCount(0)
+})
+
+test('simulates a DRD with a single decision', async ({ page }) => {
+  await selectExample(page, '/recommend-bike.dmn')
+  const panel = page.locator('.dmn-sim-decision-requirements-diagram-panel')
+  await expect(panel).toBeVisible()
+  await expect(panel.locator('.dmn-sim-field')).toHaveCount(2)
+
+  // Terrain = Road, Budget = 2500 (>= 2000) → Road Pro.
+  const fields = panel.locator('.dmn-sim-field')
+  await fields.filter({ hasText: 'Terrain' }).locator('input').fill('Road')
+  await fields.filter({ hasText: 'Budget' }).locator('input').fill('2500')
+  await panel.locator('.dmn-sim-run').click()
+
+  await expect(page.locator('.djs-element.dmn-sim-fired')).toHaveCount(1)
+  await expect(page.locator('.dmn-sim-badge')).toHaveText(['Road Pro'])
 })
 
 test('simulates a 3-level chain (bike leasing) end to end', async ({ page }) => {

@@ -31,13 +31,26 @@ function singleDecisionModel(): DecisionRequirementsDiagramModel {
 }
 
 describe('DecisionRequirementsDiagramStore', () => {
-  it('is only simulatable for a graph with more than one decision and some input data', async () => {
+  it('is simulatable once the graph has a decision and some input data', async () => {
     const store = new DecisionRequirementsDiagramStore(null)
     expect(store.isSimulatable()).toBe(false)
-    store.setModel(singleDecisionModel())
+    store.setModel({ ...singleDecisionModel(), inputData: [] })
     expect(store.isSimulatable()).toBe(false)
+    store.setModel({ ...singleDecisionModel(), decisions: [] })
+    expect(store.isSimulatable()).toBe(false)
+    store.setModel(singleDecisionModel())
+    expect(store.isSimulatable()).toBe(true)
     store.setModel(await discountModel())
     expect(store.isSimulatable()).toBe(true)
+  })
+
+  it('evaluates a lone decision on run', () => {
+    const store = new DecisionRequirementsDiagramStore(null)
+    store.setModel(singleDecisionModel())
+    store.setValue('In', '7')
+    store.run()
+    expect(store.firedDecisionIds()).toEqual(['A'])
+    expect(store.getResult()?.results.A.value).toBe(7)
   })
 
   it('reports every decision that fired on run', async () => {

@@ -46,6 +46,18 @@ describe('DmnSimulation', () => {
     expect(table.fired).toEqual([{ active: true }])
   })
 
+  it('is available by default, as every decision table is', () => {
+    expect(view({}).simulation.isAvailable()).toBe(true)
+  })
+
+  it('follows the availability its view announces', () => {
+    const { simulation, eventBus } = view({})
+    eventBus.fire('dmnSimulation.availability', { available: false })
+    expect(simulation.isAvailable()).toBe(false)
+    eventBus.fire('dmnSimulation.availability', { available: true })
+    expect(simulation.isAvailable()).toBe(true)
+  })
+
   it('works in a viewer without a modeler', () => {
     const { simulation } = view(null, { active: false })
     simulation.toggle()

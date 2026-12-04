@@ -45,6 +45,7 @@ export { ModelerBridge, type TableReflection } from './simulation/ModelerBridge'
 // The `dmnSimulation` service each view registers: switch the simulation on and off
 export type {
   DmnSimulation,
+  DmnSimulationAvailabilityEvent,
   DmnSimulationConfig,
   DmnSimulationContainer,
   DmnSimulationEvaluateOn,

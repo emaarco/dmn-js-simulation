@@ -195,9 +195,40 @@ describe('DecisionRequirementsDiagramSimulation', () => {
     expect(fieldInputs(container).map(input => input.value)).toEqual(['', ''])
   })
 
-  it('shows no panel for a diagram with a single decision', async () => {
-    const { container } = await mount('example.dmn')
+  it('simulates a diagram with a single decision', async () => {
+    const { container, markers, overlays, simulation } = await mount('example.dmn')
+    expect(simulation.isAvailable()).toBe(true)
+    expect(fieldLabels(container)).toEqual(['Season', 'Number of Guests'])
+    const [season, guests] = fieldInputs(container)
+    type(season, 'Fall')
+    type(guests, '8')
+    container.querySelector<HTMLButtonElement>('.dmn-sim-run')!.click()
+    expect([...markers]).toEqual(['Decision_Dish'])
+    expect(overlays).toEqual(['Decision_Dish'])
+  })
+
+  it('shows no panel and is not available for a decision without input data', async () => {
+    const { container, simulation } = await mount('hit-policies/first.dmn')
     expect(container.querySelector('.dmn-sim-decision-requirements-diagram-panel')).toBeNull()
+    expect(simulation.isAvailable()).toBe(false)
+  })
+
+  it('announces when an edit makes the diagram unavailable or available again', async () => {
+    const { eventBus, definitions, simulation } = await mount()
+    const announced: unknown[] = []
+    eventBus.on('dmnSimulation.availability', event => announced.push(event))
+    const inputData = drgElements(definitions).filter(element => element.$type === 'dmn:InputData')
+
+    definitions.drgElement = drgElements(definitions).filter(element => element.$type !== 'dmn:InputData')
+    eventBus.fire('elements.changed')
+    expect(simulation.isAvailable()).toBe(false)
+
+    drgElements(definitions).push(...inputData)
+    eventBus.fire('elements.changed')
+    drgElement(definitions, 'InputData_Age').name = 'Years'
+    eventBus.fire('elements.changed')
+    expect(simulation.isAvailable()).toBe(true)
+    expect(announced).toEqual([{ available: false }, { available: true }])
   })
 
   it('shows no panel while the simulation starts off and mounts it when switched on', async () => {

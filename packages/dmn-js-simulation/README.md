@@ -16,7 +16,7 @@
 
 - **Decision-table simulation** — an input form appears above the table; run it to highlight the matched rule(s) and read off the result. Rules dropped by the hit policy (e.g. under `FIRST`/`PRIORITY`) are shown as dimmed _candidates_, so the policy's effect is visible.
 - **All hit policies**, including `COLLECT` aggregations and policy-violation warnings (e.g. `UNIQUE` matched twice).
-- **DRD chaining** — simulate a whole decision requirement graph: set the input-data leaves once, and every decision is evaluated in dependency order. Fired decisions are highlighted and annotated with their result; drilling into a decision reflects that run's row highlights.
+- **DRD chaining** — simulate a whole decision requirement graph, down to a single decision with its input data: set the input-data leaves once, and every decision is evaluated in dependency order. Fired decisions are highlighted and annotated with their result; drilling into a decision reflects that run's row highlights.
 - **Drop-in** — installs like any dmn-js module via `additionalModules`; `dmn-js` is a peer dependency, so it drives the modeler you already use.
 - **Fits your host** — switch it on and off, render it into your own container as one live row, and theme it through CSS variables that default to dmn-js's own tokens.
 
@@ -77,7 +77,9 @@ const modeler = new DmnModeler({
 const simulation = modeler.getActiveViewer().get('dmnSimulation')
 simulation.toggle() // flip it; toggle(true) or toggle(false) to set it
 simulation.isActive()
+simulation.isAvailable() // can this view be simulated at all?
 modeler.getActiveViewer().on('dmnSimulation.toggle', ({ active }) => updateButton(active))
+modeler.getActiveViewer().on('dmnSimulation.availability', ({ available }) => showButton(available))
 ```
 
 | Option       | Default     | What it does                                                                                                                                                                                               |
@@ -88,13 +90,18 @@ modeler.getActiveViewer().on('dmnSimulation.toggle', ({ active }) => updateButto
 | `evaluateOn` | `'run'`     | `'input'` evaluates once the user pauses typing and leaves out the Simulate button.                                                                                                                        |
 
 The on/off state belongs to the modeler, not to a view: switching between the
-DRD and a decision table keeps it. With a `container`, only the view dmn-js
+DRD and a decision table keeps it. Whether a view can be simulated belongs to
+the view: `isAvailable()` is always `true` in a decision table, and in the DRD
+once the diagram has a decision and an input data. The DRD announces a change,
+after an edit or an import, as `dmnSimulation.availability`; on a view switch,
+ask the new view. With a `container`, only the view dmn-js
 shows renders into it, so the DRD and the tables can share one element. The
 add-on appends an element of its own and leaves the rest of your container
 alone; there the UI has no card or position of its own, your container owns
 them. The types are exported: `DmnSimulation`, `DmnSimulationConfig`,
 `DmnSimulationContainer`, `DmnSimulationLayout`, `DmnSimulationEvaluateOn`,
-`DmnSimulationViewType` and `DmnSimulationToggleEvent`.
+`DmnSimulationViewType`, `DmnSimulationToggleEvent` and
+`DmnSimulationAvailabilityEvent`.
 
 ### Theming
 

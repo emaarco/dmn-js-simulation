@@ -3,6 +3,8 @@
  * of a dmn-js modeler has one; they share their state through the
  * `ModelerBridge`, so switching between the DRD and a decision table keeps it.
  * A change is announced on each view's event bus as `dmnSimulation.toggle`.
+ * Whether the view's model can be simulated at all is the view's own state,
+ * announced as `dmnSimulation.availability`.
  */
 
 import { ModelerBridge } from '../simulation/ModelerBridge'
@@ -35,10 +37,18 @@ export interface DmnSimulationToggleEvent {
   active: boolean
 }
 
+/** The event a view's event bus fires when `isAvailable()` changes, with `{ available }`. */
+export const AVAILABILITY_EVENT = 'dmnSimulation.availability'
+
+export interface DmnSimulationAvailabilityEvent {
+  available: boolean
+}
+
 export class DmnSimulation {
   static $inject = ['eventBus', 'injector', 'config.dmnSimulation']
 
   private readonly simulationSwitch: SimulationSwitch
+  private available = true
 
   constructor(eventBus: EventBus, injector: Injector, config?: DmnSimulationConfig) {
     const bridge = ModelerBridge.forParent(injector.get('_parent', false))
@@ -51,6 +61,9 @@ export class DmnSimulation {
     }
     const unsubscribe = this.simulationSwitch.subscribe(announce)
     eventBus.on('diagram.destroy', unsubscribe)
+    eventBus.on(AVAILABILITY_EVENT, event => {
+      this.available = (event as DmnSimulationAvailabilityEvent).available
+    })
   }
 
   /** Switch the simulation on (`true`), off (`false`), or flip it (no argument). */
@@ -60,5 +73,10 @@ export class DmnSimulation {
 
   isActive(): boolean {
     return this.simulationSwitch.isActive()
+  }
+
+  /** Whether this view's model can be simulated: a decision table always, a DRD once it has a decision and an InputData. */
+  isAvailable(): boolean {
+    return this.available
   }
 }
