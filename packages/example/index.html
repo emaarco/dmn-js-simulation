@@ -11,8 +11,14 @@
   <body>
     <div id="canvas" class="app-canvas"></div>
 
+    <!-- With ?bar the simulation renders here: one live row, as a host with its own chrome would place it. -->
+    <div id="simulation-bar" class="app-simulation-bar" data-testid="simulation-bar"></div>
+
     <!-- Floating burger menu, top-right (wardley-maps style): icon + label. -->
     <div class="app-menu">
+      <button id="btn-simulate" type="button" class="app-menu-btn" aria-pressed="true" data-testid="toggle-simulation">
+        <span>Simulation</span>
+      </button>
       <button
         id="btn-menu"
         type="button"
@@ -61,6 +67,11 @@
         <button id="btn-open" type="button" class="app-menu-item" role="menuitem">Datei öffnen…</button>
         <button id="btn-share" type="button" class="app-menu-item" role="menuitem">Link teilen</button>
         <button id="btn-reset" type="button" class="app-menu-item" role="menuitem">Beispiele zurücksetzen</button>
+        <div class="app-menu-sep" role="separator"></div>
+        <label class="app-menu-check">
+          <input id="toggle-bar" type="checkbox" data-testid="toggle-bar" />
+          <span>Simulation als Leiste unten</span>
+        </label>
         <p class="app-menu-hint">oder eine <code>.dmn</code>-Datei auf die Fläche ziehen</p>
       </div>
     </div>

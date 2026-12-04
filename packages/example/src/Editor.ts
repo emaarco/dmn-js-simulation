@@ -8,15 +8,31 @@ import 'dmn-js/dist/assets/dmn-js-decision-table-controls.css'
 import 'dmn-js/dist/assets/dmn-js-literal-expression.css'
 import 'dmn-js/dist/assets/dmn-font/css/dmn-embedded.css'
 
-import DmnSimulationModule from '@emaarco/dmn-js-simulation'
+import DmnSimulationModule, { type DmnSimulation, type DmnSimulationConfig } from '@emaarco/dmn-js-simulation'
 import '@emaarco/dmn-js-simulation/assets/dmn-js-simulation.css'
 
 export class Editor {
-  readonly modeler = new DmnModeler({
-    container: '#canvas',
-    decisionTable: { additionalModules: [DmnSimulationModule.decisionTable] },
-    drd: { additionalModules: [DmnSimulationModule.decisionRequirementsDiagram] },
-  })
+  readonly modeler: DmnModeler
+
+  /** `simulation` goes to every view; without a container the add-on places its UI itself. */
+  constructor(simulation: DmnSimulationConfig = {}) {
+    this.modeler = new DmnModeler({
+      container: '#canvas',
+      common: { dmnSimulation: simulation },
+      decisionTable: { additionalModules: [DmnSimulationModule.decisionTable] },
+      drd: { additionalModules: [DmnSimulationModule.decisionRequirementsDiagram] },
+    })
+  }
+
+  /** The active view's `dmnSimulation` service; every view shares its on/off state. */
+  simulation(): DmnSimulation | undefined {
+    return this.modeler.getActiveViewer()?.get('dmnSimulation') as DmnSimulation | undefined
+  }
+
+  /** Call `listener` whenever another view becomes active, e.g. to show the shared simulation state. */
+  onViewChanged(listener: () => void): void {
+    this.modeler.on('views.changed', listener)
+  }
 
   /** Serialize the current model as formatted DMN XML. */
   async saveXml(): Promise<string> {
