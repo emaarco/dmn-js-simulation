@@ -18,6 +18,7 @@ import { TOGGLE_EVENT } from '../simulation/SimulationSwitch'
 import { InputField } from './InputField'
 import { ResultBar } from './ResultBar'
 import { untranslated, type Translate } from './utils/translate'
+import { rootClassName, type Placement } from './utils/layout'
 
 interface SimulationActivity {
   isActive(): boolean
@@ -27,14 +28,14 @@ interface ToggleEvents {
   off(event: string, callback: () => void): void
 }
 
-export class SimulationForm extends Component<Record<string, never>, { tick: number }> {
+export class SimulationForm extends Component<Placement, { tick: number }> {
   private readonly store: SimulationStore
   private readonly translate: Translate
   private readonly activity: SimulationActivity | null
   private readonly events: ToggleEvents | null
   private unsubscribe?: () => void
 
-  constructor(props: Record<string, never>, context: any) {
+  constructor(props: Placement, context: any) {
     super(props, context)
     this.store = context.injector.get('simulationStore')
     this.translate = context.injector.get('translate', false) ?? untranslated
@@ -70,45 +71,53 @@ export class SimulationForm extends Component<Record<string, never>, { tick: num
 
     const values = this.store.getValues()
     const result = this.store.getResult()
+    const inline = this.props.layout === 'inline'
 
+    const fields = model.inputs.map((input, i) =>
+      createElement(
+        'label',
+        { className: 'dmn-sim-field', key: input.id },
+        createElement('span', { className: 'dmn-sim-field-label' }, input.label),
+        createElement(InputField, {
+          input,
+          value: values[i],
+          onChange: (value: string) => this.store.setValue(i, value),
+          translate: this.translate,
+        }),
+      ),
+    )
+    const run = createElement(
+      'button',
+      {
+        // A plain button, not a submit: native min/max guidance must never
+        // block running the simulation (e.g. an out-of-range value → a miss).
+        type: 'button',
+        className: 'dmn-sim-run',
+        title: this.translate('Run the simulation'),
+        onClick: this.onRun,
+      },
+      this.translate('Simulate'),
+    )
+    const reset = createElement(
+      'button',
+      { type: 'button', className: 'dmn-sim-reset', onClick: this.onReset },
+      this.translate('Reset'),
+    )
+    const resultBar = result ? createElement(ResultBar, { result, translate: this.translate }) : null
+
+    // Inline, the result sits in the row before Reset; stacked, it gets a line of its own.
     return createElement(
       'div',
-      { className: 'dmn-sim' },
+      { className: rootClassName('dmn-sim', this.props) },
       createElement(
         'form',
         { className: 'dmn-sim-inputs', onSubmit: this.onSubmit },
-        model.inputs.map((input, i) =>
-          createElement(
-            'label',
-            { className: 'dmn-sim-field', key: input.id },
-            createElement('span', { className: 'dmn-sim-field-label' }, input.label),
-            createElement(InputField, {
-              input,
-              value: values[i],
-              onChange: (value: string) => this.store.setValue(i, value),
-              translate: this.translate,
-            }),
-          ),
-        ),
-        createElement(
-          'button',
-          {
-            // A plain button, not a submit: native min/max guidance must never
-            // block running the simulation (e.g. an out-of-range value → a miss).
-            type: 'button',
-            className: 'dmn-sim-run',
-            title: this.translate('Run the simulation'),
-            onClick: this.onRun,
-          },
-          this.translate('Simulate'),
-        ),
-        createElement(
-          'button',
-          { type: 'button', className: 'dmn-sim-reset', onClick: this.onReset },
-          this.translate('Reset'),
-        ),
+        fields,
+        run,
+        inline ? resultBar : null,
+        reset,
       ),
-      result ? createElement(ResultBar, { result, translate: this.translate }) : null,
+      inline ? null : resultBar,
     )
   }
 }

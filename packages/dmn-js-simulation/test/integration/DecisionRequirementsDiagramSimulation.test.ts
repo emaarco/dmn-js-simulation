@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { DmnModdle } from 'dmn-moddle'
 import { DecisionRequirementsDiagramSimulation } from '../../src/integration/decisionRequirementsDiagram/DecisionRequirementsDiagramSimulation'
 import { ModelerBridge } from '../../src/simulation/ModelerBridge'
 import type { ModdleElement } from '../../src/adapter/utils/moddle'
-import { DmnSimulation } from '../../src/integration/DmnSimulation'
+import { DmnSimulation, type DmnSimulationConfig } from '../../src/integration/DmnSimulation'
 import { fakeEventBus } from '../support/fakeEventBus'
 
 async function readDefinitions(fixture: string) {
@@ -15,7 +15,7 @@ async function readDefinitions(fixture: string) {
   return rootElement as ModdleElement
 }
 
-async function mount(fixture = 'chaining/discount.dmn', translate: unknown = null, config?: { active?: boolean }) {
+async function mount(fixture = 'chaining/discount.dmn', translate: unknown = null, config?: DmnSimulationConfig) {
   const definitions = await readDefinitions(fixture)
   const parent = { getDefinitions: () => definitions }
   const container = document.body.appendChild(document.createElement('div'))
@@ -42,6 +42,7 @@ async function mount(fixture = 'chaining/discount.dmn', translate: unknown = nul
     overlayService as never,
     injector as never,
     simulation,
+    config,
   )
   eventBus.fire('import.done')
   const redrawCanvas = () => {
@@ -229,5 +230,49 @@ describe('DecisionRequirementsDiagramSimulation', () => {
     eventBus.fire('elements.changed')
     eventBus.fire('import.done')
     expect(container.querySelector('.dmn-sim-decision-requirements-diagram-panel')).toBeNull()
+  })
+
+  describe('in a host container', () => {
+    const panelIn = (element: Element) => element.querySelector('.dmn-sim-decision-requirements-diagram-panel')
+
+    it('renders the panel into the container, not the canvas, while the DRD is attached', async () => {
+      const host = document.body.appendChild(document.createElement('div'))
+      const { container: canvas, eventBus } = await mount('chaining/discount.dmn', null, { container: host })
+      expect(panelIn(canvas)).toBeNull()
+      expect(panelIn(host)).toBeNull()
+
+      eventBus.fire('attach')
+      expect(panelIn(host)!.classList.contains('dmn-sim--hosted')).toBe(true)
+      expect(panelIn(canvas)).toBeNull()
+
+      eventBus.fire('detach')
+      expect(panelIn(host)).toBeNull()
+    })
+
+    it('asks a container function for the DRD view', async () => {
+      const host = document.body.appendChild(document.createElement('div'))
+      const pick = vi.fn(() => host)
+      const { eventBus } = await mount('chaining/discount.dmn', null, { container: pick })
+      eventBus.fire('attach')
+      expect(pick).toHaveBeenCalledWith('drd')
+      expect(panelIn(host)).not.toBeNull()
+    })
+
+    it('drops the title in one row when inline', async () => {
+      const host = document.body.appendChild(document.createElement('div'))
+      const { eventBus } = await mount('chaining/discount.dmn', null, { container: host, layout: 'inline' })
+      eventBus.fire('attach')
+      expect(panelIn(host)!.classList.contains('dmn-sim--inline')).toBe(true)
+      expect(host.querySelector('.dmn-sim-decision-requirements-diagram-title')).toBeNull()
+    })
+
+    it('stays away while off and comes back when switched on', async () => {
+      const host = document.body.appendChild(document.createElement('div'))
+      const { eventBus, simulation } = await mount('chaining/discount.dmn', null, { container: host, active: false })
+      eventBus.fire('attach')
+      expect(panelIn(host)).toBeNull()
+      simulation.toggle(true)
+      expect(panelIn(host)).not.toBeNull()
+    })
   })
 })

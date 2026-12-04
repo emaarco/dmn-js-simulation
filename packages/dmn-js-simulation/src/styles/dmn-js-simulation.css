@@ -321,6 +321,83 @@ tbody tr.dmn-sim-candidate td {
   box-shadow: var(--_dmn-sim-shadow-1);
 }
 
+/* --- in a host's container: the host owns position and chrome --- */
+.dmn-sim.dmn-sim--hosted {
+  padding: 0;
+}
+
+.dmn-sim-decision-requirements-diagram-panel.dmn-sim--hosted {
+  position: static;
+  z-index: auto;
+  max-width: none;
+  padding: 0;
+  background: none;
+  backdrop-filter: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* --- inline: inputs, result and actions in one row that wraps --- */
+.dmn-sim--inline,
+.dmn-sim--inline .dmn-sim-inputs,
+.dmn-sim--inline .dmn-sim-decision-requirements-diagram-fields {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--_dmn-sim-space-2) var(--_dmn-sim-space-3);
+  margin: 0;
+}
+
+.dmn-sim-decision-requirements-diagram-panel.dmn-sim--inline {
+  display: flex;
+}
+
+.dmn-sim--inline .dmn-sim-field {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--_dmn-sim-space-2);
+}
+
+.dmn-sim--inline .dmn-sim-field-label {
+  white-space: nowrap;
+}
+
+.dmn-sim--inline .dmn-sim-input {
+  min-width: 0;
+  width: 9em;
+  padding: 3px 8px;
+  font-size: 13px;
+}
+
+.dmn-sim--inline .dmn-sim-duration-amount {
+  min-width: 0;
+  width: 5em;
+}
+
+.dmn-sim--inline .dmn-sim-run,
+.dmn-sim--inline .dmn-sim-reset {
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.dmn-sim--inline .dmn-sim-decision-requirements-diagram-actions {
+  margin-top: 0;
+}
+
+.dmn-sim--inline .dmn-sim-result {
+  padding: 2px 8px;
+  font-size: 13px;
+}
+
+.dmn-sim--inline .dmn-sim-violation {
+  flex-basis: auto;
+}
+
+.dmn-sim--inline .dmn-sim-rule {
+  margin-left: 0;
+}
+
 /* Honour reduced-motion. */
 @media (prefers-reduced-motion: reduce) {
   .dmn-sim *,

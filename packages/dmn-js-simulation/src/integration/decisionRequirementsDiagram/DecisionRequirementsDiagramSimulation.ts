@@ -10,7 +10,6 @@
  */
 
 import { createElement } from 'inferno-create-element'
-import { render } from 'inferno'
 import { DmnModdleReader } from '../../adapter/DmnModdleReader'
 import type { ModdleElement } from '../../adapter/utils/moddle'
 import type { DecisionRequirementsDiagramModel } from '../../domain/model'
@@ -19,7 +18,9 @@ import { ModelerBridge } from '../../simulation/ModelerBridge'
 import { DecisionRequirementsDiagramPanel } from '../../ui/DecisionRequirementsDiagramPanel'
 import type { Translate } from '../../ui/utils/translate'
 import { TOGGLE_EVENT } from '../../simulation/SimulationSwitch'
-import type { DmnSimulation } from '../DmnSimulation'
+import type { DmnSimulation, DmnSimulationConfig } from '../DmnSimulation'
+import { InfernoMount } from '../InfernoMount'
+import { ViewHost } from '../ViewHost'
 import type { EventBus, Injector } from '../dmnJsServices'
 import { DecisionResultOverlays, type Canvas, type ElementRegistry, type Overlays } from './DecisionResultOverlays'
 
@@ -28,13 +29,22 @@ interface DmnJsParent {
 }
 
 export class DecisionRequirementsDiagramSimulation {
-  static $inject = ['eventBus', 'canvas', 'elementRegistry', 'overlays', 'injector', 'dmnSimulation']
+  static $inject = [
+    'eventBus',
+    'canvas',
+    'elementRegistry',
+    'overlays',
+    'injector',
+    'dmnSimulation',
+    'config.dmnSimulation',
+  ]
 
   private readonly reader = new DmnModdleReader()
   private readonly store: DecisionRequirementsDiagramStore
   private readonly parent: DmnJsParent | null
   private readonly translate: Translate | undefined
-  private panelHost?: HTMLElement
+  private readonly panel = new InfernoMount()
+  private readonly viewHost: ViewHost | null
   private lastImportedDefinitions?: ModdleElement
 
   constructor(
@@ -44,7 +54,15 @@ export class DecisionRequirementsDiagramSimulation {
     overlays: Overlays,
     injector: Injector,
     private readonly simulation: DmnSimulation,
+    private readonly config?: DmnSimulationConfig,
   ) {
+    // Without a host container the panel floats in the canvas corner, which is there whether attached or not.
+    this.viewHost = config?.container
+      ? new ViewHost(eventBus, config.container, 'drd', () => {
+          this.unmountPanel()
+          this.syncPanel()
+        })
+      : null
     this.parent = injector.get('_parent', false)
     this.translate = injector.get<Translate>('translate', false) ?? undefined
     this.store = new DecisionRequirementsDiagramStore(ModelerBridge.forParent(this.parent))
@@ -82,6 +100,7 @@ export class DecisionRequirementsDiagramSimulation {
       eventBus.off(TOGGLE_EVENT, onToggle)
       this.store.setModel(null)
       unsubscribe()
+      this.viewHost?.dispose()
       this.unmountPanel()
     })
   }
@@ -96,19 +115,21 @@ export class DecisionRequirementsDiagramSimulation {
   }
 
   private mountPanel(): void {
-    if (this.panelHost) return
-    this.panelHost = document.createElement('div')
-    this.canvas.getContainer().appendChild(this.panelHost)
-    render(
-      createElement(DecisionRequirementsDiagramPanel, { store: this.store, translate: this.translate }),
-      this.panelHost,
+    if (this.panel.isMounted()) return
+    const parent = this.viewHost ? this.viewHost.element() : this.canvas.getContainer()
+    if (!parent) return
+    this.panel.mount(
+      parent,
+      createElement(DecisionRequirementsDiagramPanel, {
+        store: this.store,
+        translate: this.translate,
+        layout: this.config?.layout,
+        hosted: !!this.viewHost,
+      }),
     )
   }
 
   private unmountPanel(): void {
-    if (!this.panelHost) return
-    render(null, this.panelHost)
-    this.panelHost.remove()
-    this.panelHost = undefined
+    this.panel.unmount()
   }
 }
