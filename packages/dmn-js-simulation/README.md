@@ -18,7 +18,7 @@
 - **All hit policies**, including `COLLECT` aggregations and policy-violation warnings (e.g. `UNIQUE` matched twice).
 - **DRD chaining** — simulate a whole decision requirement graph: set the input-data leaves once, and every decision is evaluated in dependency order. Fired decisions are highlighted and annotated with their result; drilling into a decision reflects that run's row highlights.
 - **Drop-in** — installs like any dmn-js module via `additionalModules`; `dmn-js` is a peer dependency, so it drives the modeler you already use.
-- **Themeable** — all UI is class-namespaced and driven by CSS variables you can override.
+- **Fits your host** — switch it on and off, render it into your own container as one live row, and theme it through CSS variables that default to dmn-js's own tokens.
 
 ## Installation
 
@@ -54,6 +54,48 @@ import { DmnSimulationTableModule, DmnSimulationDecisionRequirementsDiagramModul
 > (`dmn-js/dist/assets/dmn-font/css/dmn-embedded.css`) alongside its other
 > stylesheets — otherwise the DRD editor palette icons render blank.
 
+### Switch it on and off, and place it yourself
+
+Every view registers a `dmnSimulation` service. Its options go under
+`dmnSimulation`; put them in dmn-js's `common` options to reach every view:
+
+```ts
+const modeler = new DmnModeler({
+  container: '#canvas',
+  common: {
+    dmnSimulation: {
+      active: false, // start switched off
+      container: bottomBar, // render into your own element
+      layout: 'inline', // one row that wraps
+      evaluateOn: 'input', // evaluate as the user types
+    },
+  },
+  decisionTable: { additionalModules: [DmnSimulationModule.decisionTable] },
+  drd: { additionalModules: [DmnSimulationModule.decisionRequirementsDiagram] },
+})
+
+const simulation = modeler.getActiveViewer().get('dmnSimulation')
+simulation.toggle() // flip it; toggle(true) or toggle(false) to set it
+simulation.isActive()
+modeler.getActiveViewer().on('dmnSimulation.toggle', ({ active }) => updateButton(active))
+```
+
+| Option       | Default     | What it does                                                                                                                                                                                               |
+| ------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `active`     | `true`      | Whether the simulation starts on. While off, no form, panel, row highlight or DRD badge is shown; the entered values and the last result stay.                                                             |
+| `container`  | —           | An element, or `(viewType: 'drd' \| 'decisionTable') => HTMLElement \| null`. The form and the DRD panel render there instead of above the table and in the DRD's corner; `null` leaves a view without UI. |
+| `layout`     | `'stacked'` | `'inline'` puts inputs, Simulate, result and Reset in one row that wraps; the DRD panel drops its title.                                                                                                   |
+| `evaluateOn` | `'run'`     | `'input'` evaluates once the user pauses typing and leaves out the Simulate button.                                                                                                                        |
+
+The on/off state belongs to the modeler, not to a view: switching between the
+DRD and a decision table keeps it. With a `container`, only the view dmn-js
+shows renders into it, so the DRD and the tables can share one element. The
+add-on appends an element of its own and leaves the rest of your container
+alone; there the UI has no card or position of its own, your container owns
+them. The types are exported: `DmnSimulation`, `DmnSimulationConfig`,
+`DmnSimulationContainer`, `DmnSimulationLayout`, `DmnSimulationEvaluateOn`,
+`DmnSimulationViewType` and `DmnSimulationToggleEvent`.
+
 ### Theming
 
 The add-on takes its colours, radii and font from the dmn-js it runs in: unset,
@@ -69,6 +111,15 @@ simulation without overrides. To set a look of your own, set any
   --dmn-sim-font: 'Inter', sans-serif;
 }
 ```
+
+The variables: `--dmn-sim-font`, `--dmn-sim-font-mono`, `--dmn-sim-surface`,
+`--dmn-sim-ink`, `--dmn-sim-muted`, `--dmn-sim-line`, `--dmn-sim-disabled-ink`,
+`--dmn-sim-output-bg`, `--dmn-sim-panel-bg`, `--dmn-sim-accent`,
+`--dmn-sim-accent-ink`, `--dmn-sim-accent-soft`, `--dmn-sim-on-accent`,
+`--dmn-sim-success(-soft)`, `--dmn-sim-warning(-soft)`, `--dmn-sim-danger(-soft)`,
+`--dmn-sim-match-bg`, `--dmn-sim-match-accent`, `--dmn-sim-candidate-bg`,
+`--dmn-sim-fired`, `--dmn-sim-space-1…3`, `--dmn-sim-radius-sm|md|lg|pill`,
+`--dmn-sim-shadow-1…3`, `--dmn-sim-motion-fast` and `--dmn-sim-ease`.
 
 ### Evaluate without a modeler
 

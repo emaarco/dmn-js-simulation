@@ -20,6 +20,8 @@ export class ExampleApp {
   private readonly btnOpen = this.element<HTMLButtonElement>('#btn-open')
   private readonly btnShare = this.element<HTMLButtonElement>('#btn-share')
   private readonly btnReset = this.element<HTMLButtonElement>('#btn-reset')
+  private readonly btnSimulate = this.element<HTMLButtonElement>('#btn-simulate')
+  private readonly barToggle = this.element<HTMLInputElement>('#toggle-bar')
   private readonly fileInput = this.element<HTMLInputElement>('#file-input')
   private readonly toast = this.element<HTMLElement>('#toast')
   private toastTimer: number | undefined
@@ -37,6 +39,7 @@ export class ExampleApp {
     this.bindMenu()
     this.bindImport()
     this.bindShare()
+    this.bindSimulation()
 
     const sharedXml = await this.hash.read()
     if (sharedXml) await this.applyXml(sharedXml)
@@ -136,6 +139,25 @@ export class ExampleApp {
         console.error(err)
         this.showToast('Teilen fehlgeschlagen')
       }
+    })
+  }
+
+  /** The Simulate button switches the add-on through its `dmnSimulation` service; the bar option reloads into `?bar`. */
+  private bindSimulation(): void {
+    const showState = (): void =>
+      this.btnSimulate.setAttribute('aria-pressed', String(this.editor.simulation()?.isActive() ?? true))
+    this.btnSimulate.addEventListener('click', () => {
+      this.editor.simulation()?.toggle()
+      showState()
+    })
+    this.editor.onViewChanged(showState)
+
+    this.barToggle.checked = new URLSearchParams(location.search).has('bar')
+    this.barToggle.addEventListener('change', () => {
+      const url = new URL(location.href)
+      if (this.barToggle.checked) url.searchParams.set('bar', '')
+      else url.searchParams.delete('bar')
+      location.assign(url)
     })
   }
 
