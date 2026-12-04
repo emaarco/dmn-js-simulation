@@ -100,7 +100,6 @@ export class DecisionRequirementsDiagramSimulation {
       eventBus.off('import.done', onImportDone)
       eventBus.off('elements.changed', onElementsChanged)
       eventBus.off(TOGGLE_EVENT, onToggle)
-      this.store.cancelPendingRun()
       this.store.setModel(null)
       unsubscribe()
       this.viewHost?.dispose()
