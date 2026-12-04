@@ -62,6 +62,22 @@ translates the simulation too. Its keys are the English texts, for example
 `Simulate`, `Reset`, `Simulate DRD`, `no matching rule`, `Rule {rules}` and the
 hit-policy warnings. Without a translate module the texts stay English.
 
+### Theming
+
+The add-on takes its colours, radii and font from the dmn-js it runs in: unset,
+every `--dmn-sim-*` variable falls back to the bpmn-io tokens dmn-js ships
+(`--bio-surface`, `--bio-text`, `--bio-primary`, …), and the text inherits the
+host's font. A host that switches `--bio-*` for dark mode gets a readable
+simulation without overrides. To set a look of your own, set any
+`--dmn-sim-*` variable, on `:root` or on a container:
+
+```css
+:root {
+  --dmn-sim-accent: #0a7d4f;
+  --dmn-sim-font: 'Inter', sans-serif;
+}
+```
+
 ### Evaluate without a modeler
 
 The framework-free evaluation core is exported too, for tests or headless use:

@@ -1,75 +1,87 @@
 /**
  * Styles for @emaarco/dmn-js-simulation.
  *
- * Everything is namespaced under `.dmn-sim*` and driven by CSS variables, so
- * consumers can re-theme the add-on by overriding any `--dmn-sim-*` variable
- * without touching the markup. The values below are a neutral default theme;
- * override them (e.g. in `:root`) to match your host application.
+ * Everything is namespaced under `.dmn-sim*`. To re-theme, set any public
+ * `--dmn-sim-*` variable (on `:root` or any ancestor); unset ones fall back to
+ * the bpmn-io tokens dmn-js ships (`--bio-*`), so the add-on looks native and
+ * follows a host that switches `--bio-*` (e.g. for dark mode). Outside dmn-js,
+ * without `--bio-*`, the neutral values below apply.
+ *
+ * dmn-js declares `--bio-*` on `.bio-theme-parent`, not on `:root`, so the
+ * defaults are computed there (and on the add-on's own roots for hosts that
+ * place its UI elsewhere). The rules read only the private `--_dmn-sim-*`
+ * names, which keeps a consumer's `--dmn-sim-*` override in charge.
  */
-:root {
-  /* typography */
-  --dmn-sim-font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --dmn-sim-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+:where(.bio-theme-parent, .dmn-sim, .dmn-sim-decision-requirements-diagram-panel, .dmn-sim-badge) {
+  /* typography: unset font inherits the host's */
+  --_dmn-sim-font: var(--dmn-sim-font);
+  --_dmn-sim-font-mono: var(--dmn-sim-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
 
   /* surfaces & text */
-  --dmn-sim-surface: #ffffff;
-  --dmn-sim-ink: #1d1d1d;
-  --dmn-sim-muted: #5b5b5b; /* labels / secondary text (AA on white) */
-  --dmn-sim-line: #e6e2e2;
+  --_dmn-sim-surface: var(--dmn-sim-surface, var(--bio-surface, #ffffff));
+  --_dmn-sim-ink: var(--dmn-sim-ink, var(--bio-text, #1d1d1d));
+  --_dmn-sim-muted: var(--dmn-sim-muted, var(--bio-text-subtle, #5b5b5b));
+  --_dmn-sim-line: var(--dmn-sim-line, var(--bio-border, #e6e2e2));
+  --_dmn-sim-disabled-ink: var(--dmn-sim-disabled-ink, var(--bio-text-subtlest, #9a9a9a));
+  --_dmn-sim-output-bg: var(--dmn-sim-output-bg, color-mix(in srgb, var(--_dmn-sim-ink) 5%, transparent));
+  --_dmn-sim-panel-bg: var(--dmn-sim-panel-bg, color-mix(in srgb, var(--_dmn-sim-surface) 92%, transparent));
 
   /* accent (primary buttons, focus) */
-  --dmn-sim-accent: #335de5;
-  --dmn-sim-accent-ink: #2b50d4; /* hover / link text (AA) */
-  --dmn-sim-accent-soft: rgba(43, 80, 212, 0.12); /* focus ring, selected row */
-  --dmn-sim-on-accent: #ffffff; /* text/fill on accent or fired backgrounds */
+  --_dmn-sim-accent: var(--dmn-sim-accent, var(--bio-primary, #335de5));
+  --_dmn-sim-accent-ink: var(--dmn-sim-accent-ink, var(--bio-primary-hover, #2b50d4));
+  --_dmn-sim-accent-soft: var(--dmn-sim-accent-soft, color-mix(in srgb, var(--_dmn-sim-accent) 12%, transparent));
+  --_dmn-sim-on-accent: var(--dmn-sim-on-accent, var(--bio-text-on-primary, #ffffff));
 
-  /* functional colours */
-  --dmn-sim-success: #0b7a55;
-  --dmn-sim-success-soft: rgba(11, 122, 85, 0.12);
-  --dmn-sim-warning: #92610a;
-  --dmn-sim-warning-soft: rgba(146, 97, 10, 0.12);
-  --dmn-sim-danger: #c92a2a;
-  --dmn-sim-danger-soft: rgba(201, 42, 42, 0.12);
+  /* functional colours: without a bio token, today's hue shifted towards the text colour, so dark text lightens it */
+  --_dmn-sim-success: var(--dmn-sim-success, color-mix(in srgb, #0b7a55 65%, var(--bio-text, #0b7a55)));
+  --_dmn-sim-success-soft: var(--dmn-sim-success-soft, color-mix(in srgb, var(--_dmn-sim-success) 12%, transparent));
+  --_dmn-sim-warning: var(--dmn-sim-warning, color-mix(in srgb, #92610a 65%, var(--bio-text, #92610a)));
+  --_dmn-sim-warning-soft: var(--dmn-sim-warning-soft, color-mix(in srgb, var(--_dmn-sim-warning) 12%, transparent));
+  --_dmn-sim-danger: var(--dmn-sim-danger, var(--bio-danger-text, #c92a2a));
+  --_dmn-sim-danger-soft: var(--dmn-sim-danger-soft, color-mix(in srgb, var(--_dmn-sim-danger) 12%, transparent));
 
   /* row highlighting */
-  --dmn-sim-match-bg: rgba(43, 80, 212, 0.12); /* reported (result) row */
-  --dmn-sim-match-accent: #335de5; /* left rail on the reported row */
-  --dmn-sim-candidate-bg: rgba(29, 29, 29, 0.05); /* matched-but-dropped row */
+  --_dmn-sim-match-bg: var(--dmn-sim-match-bg, var(--_dmn-sim-accent-soft)); /* reported (result) row */
+  --_dmn-sim-match-accent: var(--dmn-sim-match-accent, var(--_dmn-sim-accent)); /* left rail on the reported row */
+  --_dmn-sim-candidate-bg: var(
+    --dmn-sim-candidate-bg,
+    color-mix(in srgb, var(--_dmn-sim-ink) 5%, transparent)
+  ); /* matched-but-dropped row */
 
   /* DRD fired-decision indicator */
-  --dmn-sim-fired: #0b7a55;
+  --_dmn-sim-fired: var(--dmn-sim-fired, var(--_dmn-sim-success));
 
   /* spacing */
-  --dmn-sim-space-1: 4px;
-  --dmn-sim-space-2: 8px;
-  --dmn-sim-space-3: 16px;
+  --_dmn-sim-space-1: var(--dmn-sim-space-1, 4px);
+  --_dmn-sim-space-2: var(--dmn-sim-space-2, 8px);
+  --_dmn-sim-space-3: var(--dmn-sim-space-3, 16px);
 
   /* radii */
-  --dmn-sim-radius-sm: 6px;
-  --dmn-sim-radius-md: 12px;
-  --dmn-sim-radius-lg: 16px;
-  --dmn-sim-radius-pill: 999px;
+  --_dmn-sim-radius-sm: var(--dmn-sim-radius-sm, var(--bio-radius-sm, 6px));
+  --_dmn-sim-radius-md: var(--dmn-sim-radius-md, var(--bio-radius-md, 12px));
+  --_dmn-sim-radius-lg: var(--dmn-sim-radius-lg, var(--bio-radius-lg, 16px));
+  --_dmn-sim-radius-pill: var(--dmn-sim-radius-pill, 999px);
 
   /* elevation */
-  --dmn-sim-shadow-1: 0 1px 2px rgba(29, 29, 29, 0.06), 0 1px 3px rgba(29, 29, 29, 0.1);
-  --dmn-sim-shadow-2: 0 4px 12px rgba(29, 29, 29, 0.1);
-  --dmn-sim-shadow-3: 0 12px 32px rgba(29, 29, 29, 0.16);
+  --_dmn-sim-shadow-1: var(--dmn-sim-shadow-1, 0 1px 2px rgba(29, 29, 29, 0.06), 0 1px 3px rgba(29, 29, 29, 0.1));
+  --_dmn-sim-shadow-2: var(--dmn-sim-shadow-2, 0 4px 12px rgba(29, 29, 29, 0.1));
+  --_dmn-sim-shadow-3: var(--dmn-sim-shadow-3, 0 12px 32px rgba(29, 29, 29, 0.16));
 
   /* motion */
-  --dmn-sim-motion-fast: 150ms;
-  --dmn-sim-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --_dmn-sim-motion-fast: var(--dmn-sim-motion-fast, 150ms);
+  --_dmn-sim-ease: var(--dmn-sim-ease, cubic-bezier(0.4, 0, 0.2, 1));
 }
 
 /* --- toolbar above the decision table --- */
 .dmn-sim {
-  font-family: var(--dmn-sim-font);
-  color: var(--dmn-sim-ink);
+  font-family: var(--_dmn-sim-font);
+  color: var(--_dmn-sim-ink);
   display: flex;
   flex-direction: column;
-  gap: var(--dmn-sim-space-2);
+  gap: var(--_dmn-sim-space-2);
   /* No horizontal padding by default — the form aligns with the table's left
      edge; any surrounding inset is the host app's decision. */
-  padding: var(--dmn-sim-space-3) 0;
+  padding: var(--_dmn-sim-space-3) 0;
 }
 
 /* --- input form --- */
@@ -77,20 +89,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--dmn-sim-space-3);
+  gap: var(--_dmn-sim-space-3);
 }
 
 .dmn-sim-field {
   display: flex;
   flex-direction: column;
-  gap: var(--dmn-sim-space-1);
+  gap: var(--_dmn-sim-space-1);
 }
 
 .dmn-sim-field-label {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.01em;
-  color: var(--dmn-sim-muted);
+  color: var(--_dmn-sim-muted);
 }
 
 .dmn-sim-input {
@@ -98,26 +110,26 @@
   font-size: 14px;
   padding: 7px 10px;
   min-width: 140px;
-  color: var(--dmn-sim-ink);
-  background: var(--dmn-sim-surface);
-  border: 1px solid var(--dmn-sim-line);
-  border-radius: var(--dmn-sim-radius-md);
+  color: var(--_dmn-sim-ink);
+  background: var(--_dmn-sim-surface);
+  border: 1px solid var(--_dmn-sim-line);
+  border-radius: var(--_dmn-sim-radius-md);
   transition:
-    border-color var(--dmn-sim-motion-fast) var(--dmn-sim-ease),
-    box-shadow var(--dmn-sim-motion-fast) var(--dmn-sim-ease);
+    border-color var(--_dmn-sim-motion-fast) var(--_dmn-sim-ease),
+    box-shadow var(--_dmn-sim-motion-fast) var(--_dmn-sim-ease);
 }
 
 .dmn-sim-input:focus,
 .dmn-sim-input:focus-visible {
   outline: none;
-  border-color: var(--dmn-sim-accent);
-  box-shadow: 0 0 0 3px var(--dmn-sim-accent-soft);
+  border-color: var(--_dmn-sim-accent);
+  box-shadow: 0 0 0 3px var(--_dmn-sim-accent-soft);
 }
 
 /* --- duration composer (amount + unit) --- */
 .dmn-sim-duration {
   display: flex;
-  gap: var(--dmn-sim-space-1);
+  gap: var(--_dmn-sim-space-1);
 }
 
 .dmn-sim-duration-amount {
@@ -137,52 +149,52 @@
   font-size: 14px;
   font-weight: 600;
   padding: 8px 16px;
-  border-radius: var(--dmn-sim-radius-md);
+  border-radius: var(--_dmn-sim-radius-md);
   border: 1px solid transparent;
   cursor: pointer;
   transition:
-    transform var(--dmn-sim-motion-fast) var(--dmn-sim-ease),
-    background var(--dmn-sim-motion-fast) var(--dmn-sim-ease),
-    box-shadow var(--dmn-sim-motion-fast) var(--dmn-sim-ease),
-    border-color var(--dmn-sim-motion-fast) var(--dmn-sim-ease);
+    transform var(--_dmn-sim-motion-fast) var(--_dmn-sim-ease),
+    background var(--_dmn-sim-motion-fast) var(--_dmn-sim-ease),
+    box-shadow var(--_dmn-sim-motion-fast) var(--_dmn-sim-ease),
+    border-color var(--_dmn-sim-motion-fast) var(--_dmn-sim-ease);
 }
 
 .dmn-sim-run {
-  background: var(--dmn-sim-accent);
-  color: var(--dmn-sim-on-accent);
-  box-shadow: var(--dmn-sim-shadow-1);
+  background: var(--_dmn-sim-accent);
+  color: var(--_dmn-sim-on-accent);
+  box-shadow: var(--_dmn-sim-shadow-1);
 }
 
 .dmn-sim-run:hover:not(:disabled) {
-  background: var(--dmn-sim-accent-ink);
-  box-shadow: var(--dmn-sim-shadow-2);
+  background: var(--_dmn-sim-accent-ink);
+  box-shadow: var(--_dmn-sim-shadow-2);
   transform: translateY(-1px);
 }
 
 .dmn-sim-run:disabled {
-  background: var(--dmn-sim-line);
-  color: #9a9a9a;
+  background: var(--_dmn-sim-line);
+  color: var(--_dmn-sim-disabled-ink);
   box-shadow: none;
   cursor: not-allowed;
 }
 
 .dmn-sim-reset {
-  background: var(--dmn-sim-surface);
-  color: var(--dmn-sim-ink);
-  border-color: var(--dmn-sim-line);
-  box-shadow: var(--dmn-sim-shadow-1);
+  background: var(--_dmn-sim-surface);
+  color: var(--_dmn-sim-ink);
+  border-color: var(--_dmn-sim-line);
+  box-shadow: var(--_dmn-sim-shadow-1);
 }
 
 .dmn-sim-reset:hover {
-  border-color: var(--dmn-sim-accent);
-  color: var(--dmn-sim-accent-ink);
-  background: var(--dmn-sim-accent-soft);
+  border-color: var(--_dmn-sim-accent);
+  color: var(--_dmn-sim-accent-ink);
+  background: var(--_dmn-sim-accent-soft);
 }
 
 .dmn-sim-run:focus-visible,
 .dmn-sim-reset:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px var(--dmn-sim-accent-soft);
+  box-shadow: 0 0 0 3px var(--_dmn-sim-accent-soft);
 }
 
 /* --- result bar (functional colours) --- */
@@ -190,25 +202,25 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--dmn-sim-space-2);
+  gap: var(--_dmn-sim-space-2);
   padding: 10px 12px;
   font-size: 14px;
-  border-radius: var(--dmn-sim-radius-md);
-  border: 1px solid var(--dmn-sim-success-soft);
-  background: var(--dmn-sim-success-soft);
-  color: var(--dmn-sim-success);
+  border-radius: var(--_dmn-sim-radius-md);
+  border: 1px solid var(--_dmn-sim-success-soft);
+  background: var(--_dmn-sim-success-soft);
+  color: var(--_dmn-sim-success);
 }
 
 .dmn-sim-result--miss {
-  border-color: var(--dmn-sim-danger-soft);
-  background: var(--dmn-sim-danger-soft);
-  color: var(--dmn-sim-danger);
+  border-color: var(--_dmn-sim-danger-soft);
+  background: var(--_dmn-sim-danger-soft);
+  color: var(--_dmn-sim-danger);
 }
 
 .dmn-sim-result--warn {
-  border-color: var(--dmn-sim-warning-soft);
-  background: var(--dmn-sim-warning-soft);
-  color: var(--dmn-sim-warning);
+  border-color: var(--_dmn-sim-warning-soft);
+  background: var(--_dmn-sim-warning-soft);
+  color: var(--_dmn-sim-warning);
 }
 
 .dmn-sim-arrow {
@@ -217,9 +229,9 @@
 
 .dmn-sim-output {
   padding: 2px 8px;
-  background: rgba(29, 29, 29, 0.05);
-  border-radius: var(--dmn-sim-radius-sm);
-  font-family: var(--dmn-sim-font-mono);
+  background: var(--_dmn-sim-output-bg);
+  border-radius: var(--_dmn-sim-radius-sm);
+  font-family: var(--_dmn-sim-font-mono);
 }
 
 .dmn-sim-violation {
@@ -238,75 +250,75 @@
 /* Reported rule(s): the actual result of the hit policy. */
 .dmn-decision-table-container tbody tr.dmn-sim-match td,
 tbody tr.dmn-sim-match td {
-  background: var(--dmn-sim-match-bg) !important;
+  background: var(--_dmn-sim-match-bg) !important;
 }
 
 .dmn-decision-table-container tbody tr.dmn-sim-match td:first-child,
 tbody tr.dmn-sim-match td:first-child {
-  box-shadow: inset 3px 0 0 0 var(--dmn-sim-match-accent);
+  box-shadow: inset 3px 0 0 0 var(--_dmn-sim-match-accent);
 }
 
 /* Candidate rule(s): matched but dropped by the policy (e.g. FIRST / PRIORITY). */
 .dmn-decision-table-container tbody tr.dmn-sim-candidate td,
 tbody tr.dmn-sim-candidate td {
-  background: var(--dmn-sim-candidate-bg) !important;
+  background: var(--_dmn-sim-candidate-bg) !important;
 }
 
 /* --- DRD (diagram-js) simulation --- */
 /* Floating input panel inside the DRD canvas — translucent glass card. */
 .dmn-sim-decision-requirements-diagram-panel {
   position: absolute;
-  top: var(--dmn-sim-space-3);
-  right: var(--dmn-sim-space-3);
+  top: var(--_dmn-sim-space-3);
+  right: var(--_dmn-sim-space-3);
   z-index: 30;
   max-width: 280px;
-  padding: var(--dmn-sim-space-3);
-  font-family: var(--dmn-sim-font);
-  color: var(--dmn-sim-ink);
-  background: rgba(255, 255, 255, 0.92);
+  padding: var(--_dmn-sim-space-3);
+  font-family: var(--_dmn-sim-font);
+  color: var(--_dmn-sim-ink);
+  background: var(--_dmn-sim-panel-bg);
   backdrop-filter: blur(8px);
-  border: 1px solid var(--dmn-sim-line);
-  border-radius: var(--dmn-sim-radius-lg);
-  box-shadow: var(--dmn-sim-shadow-3);
+  border: 1px solid var(--_dmn-sim-line);
+  border-radius: var(--_dmn-sim-radius-lg);
+  box-shadow: var(--_dmn-sim-shadow-3);
 }
 
 .dmn-sim-decision-requirements-diagram-title {
   font-size: 14px;
   font-weight: 600;
-  margin-bottom: var(--dmn-sim-space-2);
+  margin-bottom: var(--_dmn-sim-space-2);
 }
 
 .dmn-sim-decision-requirements-diagram-fields {
   display: flex;
   flex-direction: column;
-  gap: var(--dmn-sim-space-2);
-  margin-bottom: var(--dmn-sim-space-2);
+  gap: var(--_dmn-sim-space-2);
+  margin-bottom: var(--_dmn-sim-space-2);
 }
 
 .dmn-sim-decision-requirements-diagram-actions {
   display: flex;
-  column-gap: var(--dmn-sim-space-2);
+  column-gap: var(--_dmn-sim-space-2);
   margin-top: 1rem;
 }
 
 /* Fired decision shape highlight (marker class is set on the djs element). */
 .djs-element.dmn-sim-fired .djs-visual > :first-child {
-  stroke: var(--dmn-sim-fired) !important;
+  stroke: var(--_dmn-sim-fired) !important;
   stroke-width: 2.5px !important;
-  fill: var(--dmn-sim-success-soft) !important;
+  fill: var(--_dmn-sim-success-soft) !important;
 }
 
 /* Result badge overlay under a decision. */
 .dmn-sim-badge {
   padding: 3px 9px;
-  background: var(--dmn-sim-fired);
-  color: var(--dmn-sim-on-accent);
-  font-family: var(--dmn-sim-font);
+  background: var(--_dmn-sim-fired);
+  color: var(--_dmn-sim-on-accent);
+  font-family: var(--_dmn-sim-font);
   font-size: 12px;
   font-weight: 600;
-  border-radius: var(--dmn-sim-radius-pill);
+  border-radius: var(--_dmn-sim-radius-pill);
   white-space: nowrap;
-  box-shadow: var(--dmn-sim-shadow-1);
+  box-shadow: var(--_dmn-sim-shadow-1);
 }
 
 /* Honour reduced-motion. */
