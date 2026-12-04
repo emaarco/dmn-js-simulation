@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/emaarco/dmn-js-simulation/compare/v0.6.1...v0.7.0) (2026-12-04)
+
+
+### Features
+
+* simulate a DRD with a single decision ([#118](https://github.com/emaarco/dmn-js-simulation/issues/118)) ([49f2797](https://github.com/emaarco/dmn-js-simulation/commit/49f2797bb7249a50a04112dc1ec7788707c09eca))
+
 ## [0.6.1](https://github.com/emaarco/dmn-js-simulation/compare/v0.6.0...v0.6.1) (2026-12-04)
 
 
