@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.1](https://github.com/emaarco/dmn-js-simulation/compare/v0.6.0...v0.6.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* announce results and name the DRD inputs ([#115](https://github.com/emaarco/dmn-js-simulation/issues/115)) ([bff0e38](https://github.com/emaarco/dmn-js-simulation/commit/bff0e38bf89611a0e63bc765739bd73506c93f16))
+* leave a host container empty while off and drop pending runs ([#113](https://github.com/emaarco/dmn-js-simulation/issues/113)) ([dba1957](https://github.com/emaarco/dmn-js-simulation/commit/dba195724a47a4565cd34179e263a14b5808f2f7))
+
 ## [0.6.0](https://github.com/emaarco/dmn-js-simulation/compare/v0.5.3...v0.6.0) (2026-12-04)
 
 
