@@ -9,10 +9,19 @@
  *
  * dmn-js declares `--bio-*` on `.bio-theme-parent`, not on `:root`, so the
  * defaults are computed there (and on the add-on's own roots for hosts that
- * place its UI elsewhere). The rules read only the private `--_dmn-sim-*`
+ * place its UI elsewhere, and on the marked rows and decisions so an override
+ * set inside the dmn-js container reaches them). The rules read only the private `--_dmn-sim-*`
  * names, which keeps a consumer's `--dmn-sim-*` override in charge.
  */
-:where(.bio-theme-parent, .dmn-sim, .dmn-sim-decision-requirements-diagram-panel, .dmn-sim-badge) {
+:where(
+  .bio-theme-parent,
+  .dmn-sim,
+  .dmn-sim-decision-requirements-diagram-panel,
+  .dmn-sim-badge,
+  tr.dmn-sim-match,
+  tr.dmn-sim-candidate,
+  .djs-element.dmn-sim-fired
+) {
   /* typography: unset font inherits the host's */
   --_dmn-sim-font: var(--dmn-sim-font);
   --_dmn-sim-font-mono: var(--dmn-sim-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
@@ -338,6 +347,11 @@ tbody tr.dmn-sim-candidate td {
   box-shadow: none;
 }
 
+/* The live region around the result is there before the first result, so a screen reader announces it; it adds no box. */
+.dmn-sim-result-region {
+  display: contents;
+}
+
 /* --- inline: inputs, result and actions in one row that wraps --- */
 .dmn-sim--inline,
 .dmn-sim--inline .dmn-sim-inputs,
@@ -365,6 +379,7 @@ tbody tr.dmn-sim-candidate td {
 
 .dmn-sim--inline .dmn-sim-input {
   min-width: 0;
+  min-height: 24px;
   width: 9em;
   padding: 3px 8px;
   font-size: 13px;
@@ -377,6 +392,7 @@ tbody tr.dmn-sim-candidate td {
 
 .dmn-sim--inline .dmn-sim-run,
 .dmn-sim--inline .dmn-sim-reset {
+  min-height: 24px;
   padding: 4px 12px;
   font-size: 13px;
 }

@@ -6,7 +6,7 @@ declare module 'dmn-js/lib/Modeler' {
   }
 
   export interface Viewer {
-    get(name: string): unknown
+    get(name: string, strict?: boolean): unknown
     on(event: string, callback: () => void): void
   }
 

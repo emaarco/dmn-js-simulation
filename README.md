@@ -82,9 +82,10 @@ const modeler = new DmnModeler({
   drd: { additionalModules: [DmnSimulationModule.decisionRequirementsDiagram] },
 })
 
-const simulation = modeler.getActiveViewer().get('dmnSimulation')
-simulation.toggle() // flip it; toggle(true) or toggle(false) to set it
-simulation.isActive()
+// `false`: a literal-expression or boxed-expression view has no simulation, so `get` would throw there.
+const simulation = modeler.getActiveViewer().get('dmnSimulation', false)
+simulation?.toggle() // flip it; toggle(true) or toggle(false) to set it
+simulation?.isActive()
 modeler.getActiveViewer().on('dmnSimulation.toggle', ({ active }) => updateButton(active))
 ```
 

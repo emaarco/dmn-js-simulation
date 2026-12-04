@@ -26,7 +26,8 @@ export class Editor {
 
   /** The active view's `dmnSimulation` service; every view shares its on/off state. */
   simulation(): DmnSimulation | undefined {
-    return this.modeler.getActiveViewer()?.get('dmnSimulation') as DmnSimulation | undefined
+    // `false`: literal and boxed expression views have no simulation, and a strict `get` throws there.
+    return (this.modeler.getActiveViewer()?.get('dmnSimulation', false) ?? undefined) as DmnSimulation | undefined
   }
 
   /** Call `listener` whenever another view becomes active, e.g. to show the shared simulation state. */

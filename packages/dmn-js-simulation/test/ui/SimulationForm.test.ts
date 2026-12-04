@@ -74,4 +74,17 @@ describe('SimulationForm', () => {
     expect(container.querySelector('.dmn-sim-run')).toBeNull()
     expect(container.querySelector('.dmn-sim-reset')).not.toBeNull()
   })
+
+  it.each([['stacked'], ['inline']])(
+    'announces results through a live region that is there before the first result (%s)',
+    layout => {
+      const container = mountForm({}, { layout })
+      const region = container.querySelector('[role="status"]')
+      expect(region).not.toBeNull()
+      expect(region!.textContent).toBe('')
+      ;(container.querySelector('.dmn-sim-run') as HTMLButtonElement).click()
+      expect(container.querySelector('[role="status"]')).toBe(region)
+      expect(region!.querySelector('.dmn-sim-result')).not.toBeNull()
+    },
+  )
 })
