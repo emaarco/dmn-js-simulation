@@ -74,6 +74,7 @@ export class DecisionRequirementsDiagramSimulation {
     }
     const unsubscribe = this.store.subscribe(drawLastRun)
     const onToggle = (): void => {
+      if (!simulation.isActive()) this.store.cancelPendingRun()
       drawLastRun()
       this.syncPanel()
     }

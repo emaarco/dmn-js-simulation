@@ -288,4 +288,20 @@ describe('DecisionRequirementsDiagramSimulation', () => {
       vi.useRealTimers()
     }
   })
+
+  it.each([
+    ['the viewer is destroyed', (m: Awaited<ReturnType<typeof mount>>) => m.eventBus.fire('diagram.destroy')],
+    ['the simulation is switched off', (m: Awaited<ReturnType<typeof mount>>) => m.simulation.toggle(false)],
+  ])('drops a pending run when %s', async (_, stop) => {
+    vi.useFakeTimers()
+    try {
+      const mounted = await mount('chaining/discount.dmn', null, { evaluateOn: 'input' })
+      enterAgeAndAmount(mounted.container)
+      stop(mounted)
+      vi.runAllTimers()
+      expect(mounted.bridge.getTableReflection('Decision_Discount')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

@@ -42,6 +42,7 @@ export class SimulationStore extends Observable {
    */
   setModel(model: DecisionModel | null): void {
     if (model && this.model && this.sameModel(this.model, model)) return
+    this.inputDebounce.cancel()
     const previous = this.model
     const previousValues = this.values
     this.model = model
@@ -97,6 +98,11 @@ export class SimulationStore extends Observable {
     this.resultIsLocal = true
     this.notify()
     return this.result
+  }
+
+  /** Drop an evaluation still waiting for the input to pause, e.g. once the simulation is off or gone. */
+  cancelPendingRun(): void {
+    this.inputDebounce.cancel()
   }
 
   /** Clear inputs and result (keeps the model). */
