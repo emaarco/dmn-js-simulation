@@ -112,7 +112,12 @@ export class SimulationForm extends Component<SimulationFormProps, { tick: numbe
       { type: 'button', className: 'dmn-sim-reset', onClick: this.onReset },
       this.translate('Reset'),
     )
-    const resultBar = result ? createElement(ResultBar, { result, translate: this.translate }) : null
+    // Always rendered, so a screen reader announces each result, also the first and also without a Simulate click.
+    const resultBar = createElement(
+      'div',
+      { className: 'dmn-sim-result-region', role: 'status' },
+      result ? createElement(ResultBar, { result, translate: this.translate }) : null,
+    )
 
     // Inline, the result sits in the row before Reset; stacked, it gets a line of its own.
     return createElement(

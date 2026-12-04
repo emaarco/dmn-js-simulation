@@ -46,4 +46,16 @@ describe('DecisionRequirementsDiagramPanel', () => {
     const container = mountPanel(false, { evaluateOn: 'input' })
     expect(Array.from(container.querySelectorAll('button'), button => button.textContent)).toEqual(['Reset'])
   })
+
+  it('names each input by its label', () => {
+    const container = mountPanel(false)
+    const label = container.querySelector('label.dmn-sim-field')!
+    expect(label.querySelector('.dmn-sim-field-label')!.textContent).toBe('Month')
+    expect(label.querySelector('input')).not.toBeNull()
+  })
+
+  it.each([['stacked'], ['inline']])('names the panel as a group, also without its title (%s)', layout => {
+    const panel = mountPanel(true, { layout }).querySelector('.dmn-sim-decision-requirements-diagram-panel')!
+    expect([panel.getAttribute('role'), panel.getAttribute('aria-label')]).toEqual(['group', '«Simulate DRD»'])
+  })
 })

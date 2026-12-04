@@ -23,7 +23,8 @@ function rules(source: string): Rule[] {
   return found
 }
 
-const TOKEN_LAYER = ':where(.bio-theme-parent, .dmn-sim, .dmn-sim-decision-requirements-diagram-panel, .dmn-sim-badge)'
+const TOKEN_LAYER =
+  ':where(.bio-theme-parent, .dmn-sim, .dmn-sim-decision-requirements-diagram-panel, .dmn-sim-badge, tr.dmn-sim-match, tr.dmn-sim-candidate, .djs-element.dmn-sim-fired)'
 const all = rules(css)
 const tokenLayer = all.find(rule => rule.selector === TOKEN_LAYER)
 const styleRules = all.filter(rule => rule !== tokenLayer)
@@ -77,4 +78,13 @@ describe('the default theme', () => {
   it('inherits the host font unless a font is set', () => {
     expect(tokenLayer!.body).toMatch(/--_dmn-sim-font:\s*var\(--dmn-sim-font\);/)
   })
+})
+
+describe('the inline layout', () => {
+  it.each(['.dmn-sim--inline .dmn-sim-input', '.dmn-sim--inline .dmn-sim-run, .dmn-sim--inline .dmn-sim-reset'])(
+    'keeps %s at least 24px tall, the minimum target size',
+    selector => {
+      expect(all.find(rule => rule.selector === selector)?.body).toMatch(/min-height: 24px/)
+    },
+  )
 })

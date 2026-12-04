@@ -50,7 +50,12 @@ export class DecisionRequirementsDiagramPanel extends Component<
 
     return createElement(
       'div',
-      { className: rootClassName('dmn-sim-decision-requirements-diagram-panel', this.props) },
+      {
+        className: rootClassName('dmn-sim-decision-requirements-diagram-panel', this.props),
+        // The inline layout drops the visible title; the group keeps its name.
+        role: 'group',
+        'aria-label': translate('Simulate DRD'),
+      },
       this.props.layout === 'inline'
         ? null
         : createElement('div', { className: 'dmn-sim-decision-requirements-diagram-title' }, translate('Simulate DRD')),
@@ -59,7 +64,7 @@ export class DecisionRequirementsDiagramPanel extends Component<
         { className: 'dmn-sim-decision-requirements-diagram-fields' },
         model.inputData.map(input =>
           createElement(
-            'div',
+            'label',
             { className: 'dmn-sim-field', key: input.id },
             createElement('span', { className: 'dmn-sim-field-label' }, input.label),
             createElement(InputField, {
