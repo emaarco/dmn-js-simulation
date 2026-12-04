@@ -119,4 +119,44 @@ describe('TableSimulation in a host container', () => {
       vi.useRealTimers()
     }
   })
+
+  it('leaves the container as it was while the simulation is off', () => {
+    const container = hostContainer()
+    const original = container.innerHTML
+    const { eventBus, simulation } = mountTable({ container })
+    eventBus.fire('attach')
+
+    simulation.toggle(false)
+    const whileOff = container.innerHTML
+    simulation.toggle(true)
+
+    expect(whileOff).toBe(original)
+    expect(container.querySelectorAll('.dmn-sim')).toHaveLength(1)
+  })
+
+  it('appends nothing when the table attaches while the simulation is off', () => {
+    const container = hostContainer()
+    const original = container.innerHTML
+    const { eventBus } = mountTable({ container, active: false })
+
+    eventBus.fire('attach')
+
+    expect(container.innerHTML).toBe(original)
+  })
+
+  it.each([
+    ['the viewer is destroyed', (table: ReturnType<typeof mountTable>) => table.eventBus.fire('diagram.destroy')],
+    ['the simulation is switched off', (table: ReturnType<typeof mountTable>) => table.simulation.toggle(false)],
+  ])('drops a pending evaluation when %s', (_, stop) => {
+    vi.useFakeTimers()
+    try {
+      const table = mountTable({ evaluateOn: 'input' })
+      table.store.setValue(0, 'Fall')
+      stop(table)
+      vi.runAllTimers()
+      expect(table.store.getResult()).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

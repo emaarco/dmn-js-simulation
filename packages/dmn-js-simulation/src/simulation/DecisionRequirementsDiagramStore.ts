@@ -41,6 +41,7 @@ export class DecisionRequirementsDiagramStore extends Observable {
   }
 
   setModel(model: DecisionRequirementsDiagramModel | null): void {
+    this.inputDebounce.cancel()
     this.model = model
     this.values = {}
     this.clearResult()
@@ -54,6 +55,7 @@ export class DecisionRequirementsDiagramStore extends Observable {
    */
   updateModel(model: DecisionRequirementsDiagramModel | null): void {
     if (this.sameModel(model)) return
+    this.inputDebounce.cancel()
     const keptIds = new Set(model?.inputData.map(input => input.id))
     this.model = model
     this.values = Object.fromEntries(Object.entries(this.values).filter(([inputId]) => keptIds.has(inputId)))
@@ -77,6 +79,11 @@ export class DecisionRequirementsDiagramStore extends Observable {
     this.result = new DecisionRequirementsDiagramEvaluator(this.model).evaluate(this.values)
     this.bridge?.publish(this.result)
     this.notify()
+  }
+
+  /** Drop a run still waiting for the input to pause, e.g. once the simulation is off or gone. */
+  cancelPendingRun(): void {
+    this.inputDebounce.cancel()
   }
 
   reset(): void {

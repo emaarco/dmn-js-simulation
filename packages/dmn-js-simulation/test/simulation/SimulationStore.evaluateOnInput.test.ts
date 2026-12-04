@@ -96,4 +96,20 @@ describe('SimulationStore evaluating as you type', () => {
     vi.runAllTimers()
     expect(store.getResult()).toBeNull()
   })
+
+  it('drops a pending evaluation when another table is adopted', () => {
+    const store = inputStore()
+    store.setValue(0, 'Winter')
+    store.setModel({ ...model(), decisionId: 'other' })
+    vi.runAllTimers()
+    expect(store.getResult()).toBeNull()
+  })
+
+  it('drops a pending evaluation on request', () => {
+    const store = inputStore()
+    store.setValue(0, 'Winter')
+    store.cancelPendingRun()
+    vi.runAllTimers()
+    expect(store.getResult()).toBeNull()
+  })
 })

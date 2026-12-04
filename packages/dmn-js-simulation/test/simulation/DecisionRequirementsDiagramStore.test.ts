@@ -148,5 +148,32 @@ describe('DecisionRequirementsDiagramStore', () => {
         vi.useRealTimers()
       }
     })
+
+    it.each([
+      [
+        'another file is opened',
+        (store: DecisionRequirementsDiagramStore, model: DecisionRequirementsDiagramModel) => store.setModel(model),
+      ],
+      [
+        'the graph is edited',
+        (store: DecisionRequirementsDiagramStore, model: DecisionRequirementsDiagramModel) =>
+          store.updateModel({ ...model, inputData: model.inputData.slice(1) }),
+      ],
+      ['asked to', (store: DecisionRequirementsDiagramStore) => store.cancelPendingRun()],
+    ])('drops a pending run when %s', async (_, stop) => {
+      vi.useFakeTimers()
+      try {
+        const store = new DecisionRequirementsDiagramStore(null)
+        store.setEvaluateOn('input')
+        const model = await discountModel()
+        store.setModel(model)
+        store.setValue('InputData_Age', '25')
+        stop(store, model)
+        vi.runAllTimers()
+        expect(store.getResult()).toBeNull()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
   })
 })
