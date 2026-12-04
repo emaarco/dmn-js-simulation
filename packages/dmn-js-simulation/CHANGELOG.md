@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.0](https://github.com/emaarco/dmn-js-simulation/compare/v0.5.3...v0.6.0) (2026-12-04)
+
+
+### Features
+
+* derive the default theme from the dmn-js tokens ([#107](https://github.com/emaarco/dmn-js-simulation/issues/107)) ([0b53e81](https://github.com/emaarco/dmn-js-simulation/commit/0b53e81a4119e458d5a09f66d34e56e31f9a4261))
+* evaluate as you type ([#111](https://github.com/emaarco/dmn-js-simulation/issues/111)) ([986e947](https://github.com/emaarco/dmn-js-simulation/commit/986e94756665b96b9ed16ed19bd6115f1e6e971f))
+* render the simulation into a host container ([#110](https://github.com/emaarco/dmn-js-simulation/issues/110)) ([0f7ac53](https://github.com/emaarco/dmn-js-simulation/commit/0f7ac53ccc458e77bb37f5cace3b5f34ce17d387))
+* switch the simulation on and off ([#109](https://github.com/emaarco/dmn-js-simulation/issues/109)) ([d760b3f](https://github.com/emaarco/dmn-js-simulation/commit/d760b3f4b74b529ef0f4ba41d04026a3dbc46177))
+
+### Note on the default look
+
+Inside dmn-js the simulation now takes its colours, radii and font from dmn-js's own bpmn-io tokens (`--bio-*`) and the host's font, so it looks different from 0.5 by default. Outside dmn-js the previous values still apply. Set any `--dmn-sim-*` variable to keep a look of your own; CSS that reads a `--dmn-sim-*` variable without setting it no longer gets a value.
+
 ## [0.5.3](https://github.com/emaarco/dmn-js-simulation/compare/v0.5.2...v0.5.3) (2026-12-02)
 
 
