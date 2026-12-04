@@ -8,8 +8,9 @@ import { Component } from 'inferno'
 import type { DecisionRequirementsDiagramStore } from '../simulation/DecisionRequirementsDiagramStore'
 import { InputField } from './InputField'
 import { untranslated, type Translate } from './utils/translate'
+import { rootClassName, type Placement } from './utils/layout'
 
-export interface DecisionRequirementsDiagramPanelProps {
+export interface DecisionRequirementsDiagramPanelProps extends Placement {
   store: DecisionRequirementsDiagramStore
   translate?: Translate
 }
@@ -46,8 +47,10 @@ export class DecisionRequirementsDiagramPanel extends Component<
 
     return createElement(
       'div',
-      { className: 'dmn-sim-decision-requirements-diagram-panel' },
-      createElement('div', { className: 'dmn-sim-decision-requirements-diagram-title' }, translate('Simulate DRD')),
+      { className: rootClassName('dmn-sim-decision-requirements-diagram-panel', this.props) },
+      this.props.layout === 'inline'
+        ? null
+        : createElement('div', { className: 'dmn-sim-decision-requirements-diagram-title' }, translate('Simulate DRD')),
       createElement(
         'div',
         { className: 'dmn-sim-decision-requirements-diagram-fields' },

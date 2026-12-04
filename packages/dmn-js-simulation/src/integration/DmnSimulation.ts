@@ -7,11 +7,23 @@
 
 import { ModelerBridge } from '../simulation/ModelerBridge'
 import { SimulationSwitch, TOGGLE_EVENT } from '../simulation/SimulationSwitch'
+import type { SimulationLayout } from '../ui/utils/layout'
 import type { EventBus, Injector } from './dmnJsServices'
+
+export type DmnSimulationViewType = 'drd' | 'decisionTable'
+
+export type DmnSimulationLayout = SimulationLayout
+
+/** An element, or one per view type; `null` leaves that view without simulation UI. */
+export type DmnSimulationContainer = HTMLElement | ((viewType: DmnSimulationViewType) => HTMLElement | null | undefined)
 
 export interface DmnSimulationConfig {
   /** Whether the simulation starts on. Default `true`. */
   active?: boolean
+  /** Render the UI into this host element instead of above the table and in the DRD's corner. */
+  container?: DmnSimulationContainer
+  /** `'inline'` puts inputs, result and actions in one row that wraps. Default `'stacked'`. */
+  layout?: DmnSimulationLayout
 }
 
 export interface DmnSimulationToggleEvent {

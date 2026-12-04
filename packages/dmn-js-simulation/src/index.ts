@@ -43,7 +43,14 @@ export { SimulationStore } from './simulation/SimulationStore'
 export { ModelerBridge, type TableReflection } from './simulation/ModelerBridge'
 
 // The `dmnSimulation` service each view registers: switch the simulation on and off
-export type { DmnSimulation, DmnSimulationConfig, DmnSimulationToggleEvent } from './integration/DmnSimulation'
+export type {
+  DmnSimulation,
+  DmnSimulationConfig,
+  DmnSimulationContainer,
+  DmnSimulationLayout,
+  DmnSimulationToggleEvent,
+  DmnSimulationViewType,
+} from './integration/DmnSimulation'
 
 // dmn-js integration modules — register via `additionalModules`
 export { default, DmnSimulationTableModule, DmnSimulationDecisionRequirementsDiagramModule } from './integration'

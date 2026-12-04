@@ -17,7 +17,11 @@ import type { SimulationStore } from '../../simulation/SimulationStore'
 import { ModelerBridge } from '../../simulation/ModelerBridge'
 import { TOGGLE_EVENT } from '../../simulation/SimulationSwitch'
 import { SimulationForm } from '../../ui/SimulationForm'
-import type { DmnSimulation } from '../DmnSimulation'
+import { createElement } from 'inferno-create-element'
+import type { DmnSimulation, DmnSimulationConfig } from '../DmnSimulation'
+import { InfernoMount } from '../InfernoMount'
+import { ViewHost } from '../ViewHost'
+import { InjectorContext } from './InjectorContext'
 import type { EventBus, Injector } from '../dmnJsServices'
 import { RuleRowHighlighter, type Renderer } from './RuleRowHighlighter'
 
@@ -29,7 +33,16 @@ interface Components {
 }
 
 export class TableSimulation {
-  static $inject = ['eventBus', 'sheet', 'renderer', 'components', 'simulationStore', 'injector', 'dmnSimulation']
+  static $inject = [
+    'eventBus',
+    'sheet',
+    'renderer',
+    'components',
+    'simulationStore',
+    'injector',
+    'dmnSimulation',
+    'config.dmnSimulation',
+  ]
 
   private readonly reader = new DmnModdleReader()
   private readonly highlighter: RuleRowHighlighter
@@ -44,8 +57,15 @@ export class TableSimulation {
     private readonly store: SimulationStore,
     injector: Injector,
     simulation: DmnSimulation,
+    config?: DmnSimulationConfig,
   ) {
-    components.onGetComponent('table.before', () => SimulationForm)
+    const layout = config?.layout
+    if (config?.container) this.renderIntoHost(eventBus, injector, config.container, layout)
+    else {
+      // One component for the table's lifetime: a new one per render would remount the form.
+      const SlotForm = (): unknown => createElement(SimulationForm, { layout })
+      components.onGetComponent('table.before', () => SlotForm)
+    }
 
     this.highlighter = new RuleRowHighlighter(renderer, store, () => simulation.isActive())
     this.disposers.push(() => this.highlighter.dispose())
@@ -73,6 +93,28 @@ export class TableSimulation {
     if (bridge) this.disposers.push(this.store.connectBridge(bridge))
 
     eventBus.on('diagram.destroy', () => this.destroy())
+  }
+
+  /** Render the form into the host's container while this table is the attached view. */
+  private renderIntoHost(
+    eventBus: EventBus,
+    injector: Injector,
+    container: NonNullable<DmnSimulationConfig['container']>,
+    layout: DmnSimulationConfig['layout'],
+  ): void {
+    const form = new InfernoMount()
+    const viewHost = new ViewHost(eventBus, container, 'decisionTable', () => {
+      const parent = viewHost.element()
+      if (!parent) return form.unmount()
+      form.mount(
+        parent,
+        createElement(InjectorContext, { injector }, createElement(SimulationForm, { layout, hosted: true })),
+      )
+    })
+    this.disposers.push(() => {
+      viewHost.dispose()
+      form.unmount()
+    })
   }
 
   private destroy(): void {
