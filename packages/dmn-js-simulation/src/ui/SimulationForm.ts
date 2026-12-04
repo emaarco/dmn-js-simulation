@@ -15,6 +15,7 @@ import { createElement } from 'inferno-create-element'
 import { Component } from 'inferno'
 import type { SimulationStore } from '../simulation/SimulationStore'
 import { TOGGLE_EVENT } from '../simulation/SimulationSwitch'
+import type { EvaluateOn } from '../simulation/InputDebounce'
 import { InputField } from './InputField'
 import { ResultBar } from './ResultBar'
 import { untranslated, type Translate } from './utils/translate'
@@ -28,14 +29,19 @@ interface ToggleEvents {
   off(event: string, callback: () => void): void
 }
 
-export class SimulationForm extends Component<Placement, { tick: number }> {
+export interface SimulationFormProps extends Placement {
+  /** `'input'` evaluates as the user types, so there is no Simulate button. */
+  evaluateOn?: EvaluateOn
+}
+
+export class SimulationForm extends Component<SimulationFormProps, { tick: number }> {
   private readonly store: SimulationStore
   private readonly translate: Translate
   private readonly activity: SimulationActivity | null
   private readonly events: ToggleEvents | null
   private unsubscribe?: () => void
 
-  constructor(props: Placement, context: any) {
+  constructor(props: SimulationFormProps, context: any) {
     super(props, context)
     this.store = context.injector.get('simulationStore')
     this.translate = context.injector.get('translate', false) ?? untranslated
@@ -86,18 +92,21 @@ export class SimulationForm extends Component<Placement, { tick: number }> {
         }),
       ),
     )
-    const run = createElement(
-      'button',
-      {
-        // A plain button, not a submit: native min/max guidance must never
-        // block running the simulation (e.g. an out-of-range value → a miss).
-        type: 'button',
-        className: 'dmn-sim-run',
-        title: this.translate('Run the simulation'),
-        onClick: this.onRun,
-      },
-      this.translate('Simulate'),
-    )
+    const run =
+      this.props.evaluateOn === 'input'
+        ? null
+        : createElement(
+            'button',
+            {
+              // A plain button, not a submit: native min/max guidance must never
+              // block running the simulation (e.g. an out-of-range value → a miss).
+              type: 'button',
+              className: 'dmn-sim-run',
+              title: this.translate('Run the simulation'),
+              onClick: this.onRun,
+            },
+            this.translate('Simulate'),
+          )
     const reset = createElement(
       'button',
       { type: 'button', className: 'dmn-sim-reset', onClick: this.onReset },

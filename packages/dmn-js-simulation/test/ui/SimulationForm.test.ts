@@ -19,7 +19,7 @@ const model: DecisionModel = {
 }
 
 /** Mounts the form under the context table-js gives its slot components. */
-function mountForm(services: Record<string, unknown>): HTMLElement {
+function mountForm(services: Record<string, unknown>, props: Record<string, unknown> = {}): HTMLElement {
   const store = new SimulationStore()
   store.setModel(model)
   const injector = { get: (name: string) => ({ simulationStore: store, ...services })[name] ?? null }
@@ -28,7 +28,7 @@ function mountForm(services: Record<string, unknown>): HTMLElement {
       return { injector }
     }
     override render() {
-      return createElement(SimulationForm, {})
+      return createElement(SimulationForm, props)
     }
   }
   const container = document.body.appendChild(document.createElement('div'))
@@ -67,5 +67,11 @@ describe('SimulationForm', () => {
     active = true
     eventBus.fire('dmnSimulation.toggle', { active })
     expect(container.querySelector('.dmn-sim')).not.toBeNull()
+  })
+
+  it('leaves out the Simulate button when it evaluates as you type', () => {
+    const container = mountForm({}, { evaluateOn: 'input' })
+    expect(container.querySelector('.dmn-sim-run')).toBeNull()
+    expect(container.querySelector('.dmn-sim-reset')).not.toBeNull()
   })
 })

@@ -113,4 +113,40 @@ describe('DecisionRequirementsDiagramStore', () => {
     store.run()
     expect(listener).toHaveBeenCalledTimes(3)
   })
+
+  describe('evaluating as you type', () => {
+    it('runs and publishes once the input pauses', async () => {
+      vi.useFakeTimers()
+      try {
+        const bridge = new ModelerBridge()
+        const store = new DecisionRequirementsDiagramStore(bridge)
+        store.setEvaluateOn('input')
+        store.setModel(await discountModel())
+        store.setValue('InputData_Age', '25')
+        store.setValue('InputData_Amount', '150')
+        expect(store.getResult()).toBeNull()
+
+        vi.runAllTimers()
+        expect(store.firedDecisionIds()).toEqual(['Decision_Level', 'Decision_Discount'])
+        expect(bridge.getTableReflection('Decision_Discount')).not.toBeNull()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('drops a pending run on reset', async () => {
+      vi.useFakeTimers()
+      try {
+        const store = new DecisionRequirementsDiagramStore(null)
+        store.setEvaluateOn('input')
+        store.setModel(await discountModel())
+        store.setValue('InputData_Age', '25')
+        store.reset()
+        vi.runAllTimers()
+        expect(store.getResult()).toBeNull()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+  })
 })
