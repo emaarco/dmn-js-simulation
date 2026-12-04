@@ -6,15 +6,8 @@ import { DmnModdle } from 'dmn-moddle'
 import { DecisionRequirementsDiagramSimulation } from '../../src/integration/decisionRequirementsDiagram/DecisionRequirementsDiagramSimulation'
 import { ModelerBridge } from '../../src/simulation/ModelerBridge'
 import type { ModdleElement } from '../../src/adapter/utils/moddle'
-
-function fakeEventBus() {
-  const handlers = new Map<string, Set<() => void>>()
-  return {
-    on: (event: string, cb: () => void) => handlers.set(event, (handlers.get(event) ?? new Set()).add(cb)),
-    off: (event: string, cb: () => void) => handlers.get(event)?.delete(cb),
-    fire: (event: string) => [...(handlers.get(event) ?? [])].forEach(cb => cb()),
-  }
-}
+import { DmnSimulation } from '../../src/integration/DmnSimulation'
+import { fakeEventBus } from '../support/fakeEventBus'
 
 async function readDefinitions(fixture: string) {
   const xml = readFileSync(resolve(process.cwd(), 'test/fixtures', fixture), 'utf-8')
@@ -22,7 +15,7 @@ async function readDefinitions(fixture: string) {
   return rootElement as ModdleElement
 }
 
-async function mount(fixture = 'chaining/discount.dmn', translate: unknown = null) {
+async function mount(fixture = 'chaining/discount.dmn', translate: unknown = null, config?: { active?: boolean }) {
   const definitions = await readDefinitions(fixture)
   const parent = { getDefinitions: () => definitions }
   const container = document.body.appendChild(document.createElement('div'))
@@ -41,12 +34,14 @@ async function mount(fixture = 'chaining/discount.dmn', translate: unknown = nul
   const services: Record<string, unknown> = { _parent: parent, translate }
   const injector = { get: (name: string) => services[name] ?? null }
   const eventBus = fakeEventBus()
+  const simulation = new DmnSimulation(eventBus as never, injector as never, config)
   new DecisionRequirementsDiagramSimulation(
     eventBus as never,
     canvas as never,
     elementRegistry as never,
     overlayService as never,
     injector as never,
+    simulation,
   )
   eventBus.fire('import.done')
   const redrawCanvas = () => {
@@ -61,6 +56,7 @@ async function mount(fixture = 'chaining/discount.dmn', translate: unknown = nul
     definitions,
     parent,
     redrawCanvas,
+    simulation,
     bridge: ModelerBridge.forParent(parent)!,
   }
 }
@@ -200,6 +196,38 @@ describe('DecisionRequirementsDiagramSimulation', () => {
 
   it('shows no panel for a diagram with a single decision', async () => {
     const { container } = await mount('example.dmn')
+    expect(container.querySelector('.dmn-sim-decision-requirements-diagram-panel')).toBeNull()
+  })
+
+  it('shows no panel while the simulation starts off and mounts it when switched on', async () => {
+    const { container, simulation } = await mount('chaining/discount.dmn', null, { active: false })
+    const panel = () => container.querySelector('.dmn-sim-decision-requirements-diagram-panel')
+    expect(panel()).toBeNull()
+
+    simulation.toggle(true)
+    expect(panel()).not.toBeNull()
+  })
+
+  it('hides the panel and the last run while off and keeps the values for later', async () => {
+    const { container, markers, overlays, simulation } = await mount()
+    enterAgeAndAmount(container)
+    container.querySelector<HTMLButtonElement>('.dmn-sim-run')!.click()
+
+    simulation.toggle(false)
+    expect(container.querySelector('.dmn-sim-decision-requirements-diagram-panel')).toBeNull()
+    expect(markers.size).toBe(0)
+    expect(overlays).toHaveLength(0)
+
+    simulation.toggle(true)
+    expect([...markers]).toEqual(['Decision_Level', 'Decision_Discount'])
+    expect(fieldInputs(container).map(input => input.value)).toEqual(['25', '150'])
+  })
+
+  it('keeps the panel away after an edit while off', async () => {
+    const { container, eventBus, simulation } = await mount()
+    simulation.toggle(false)
+    eventBus.fire('elements.changed')
+    eventBus.fire('import.done')
     expect(container.querySelector('.dmn-sim-decision-requirements-diagram-panel')).toBeNull()
   })
 })

@@ -67,6 +67,25 @@ describe('RuleRowHighlighter', () => {
     expect(rowClasses(container)).toEqual(['', '', '', ''])
   })
 
+  it('shows no highlight while the simulation is off and restores it when switched on', () => {
+    const container = renderedTable(3)
+    const store = new SimulationStore()
+    store.setModel(collectModel())
+    let active = false
+    const highlighter = new RuleRowHighlighter({ getContainer: () => container }, store, () => active)
+    store.setValue(0, 'Fall')
+    store.run()
+    expect(rowClasses(container)).toEqual(['', '', '', ''])
+
+    active = true
+    highlighter.refresh()
+    expect(rowClasses(container)).toEqual(['dmn-sim-match', 'dmn-sim-candidate', '', ''])
+
+    active = false
+    highlighter.refresh()
+    expect(rowClasses(container)).toEqual(['', '', '', ''])
+  })
+
   describe('without requestAnimationFrame', () => {
     afterEach(() => {
       vi.unstubAllGlobals()

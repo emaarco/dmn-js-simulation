@@ -14,6 +14,7 @@
 import type { RawValue } from '../domain/model'
 import type { DecisionRequirementsDiagramEvaluationResult, EvaluationResult } from '../domain/results'
 import { Observable } from './Observable'
+import { SimulationSwitch } from './SimulationSwitch'
 
 /** A decision's outcome from a DRD run: its result plus the inputs that produced it. */
 export interface TableReflection {
@@ -23,6 +24,9 @@ export interface TableReflection {
 
 export class ModelerBridge extends Observable {
   private static readonly bridgesByParent = new WeakMap<object, ModelerBridge>()
+
+  /** Whether the simulation is on, kept here so switching views keeps it. */
+  readonly simulationSwitch = new SimulationSwitch()
 
   private tableReflections = new Map<string, TableReflection>()
 

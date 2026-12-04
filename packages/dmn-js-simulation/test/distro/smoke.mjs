@@ -44,6 +44,17 @@ for (const [label, mod] of [
     Array.isArray(mod.decisionRequirementsDiagram.dmnSimulationDecisionRequirementsDiagram),
     `${label} decisionRequirementsDiagram module has no service entry`,
   )
+  for (const [view, viewModule] of [
+    ['decisionTable', table],
+    ['decisionRequirementsDiagram', mod.decisionRequirementsDiagram],
+  ]) {
+    const [kind, Service] = viewModule.dmnSimulation ?? []
+    assert.equal(kind, 'type', `${label} ${view} module has no dmnSimulation service`)
+    assert.ok(
+      typeof Service.prototype.toggle === 'function' && typeof Service.prototype.isActive === 'function',
+      `${label} ${view} dmnSimulation service lacks toggle/isActive`,
+    )
+  }
 }
 
-console.log(`distro smoke ok — core + store + didi modules present in ESM + CJS`)
+console.log(`distro smoke ok — core + store + didi modules + dmnSimulation service present in ESM + CJS`)

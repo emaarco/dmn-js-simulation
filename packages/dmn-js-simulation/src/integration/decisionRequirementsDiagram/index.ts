@@ -7,9 +7,11 @@
  *   })
  */
 import { DecisionRequirementsDiagramSimulation } from './DecisionRequirementsDiagramSimulation'
+import { DmnSimulation } from '../DmnSimulation'
 
 const DmnSimulationDecisionRequirementsDiagramModule = {
   __init__: ['dmnSimulationDecisionRequirementsDiagram'],
+  dmnSimulation: ['type', DmnSimulation],
   dmnSimulationDecisionRequirementsDiagram: ['type', DecisionRequirementsDiagramSimulation],
 }
 

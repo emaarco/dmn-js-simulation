@@ -15,7 +15,9 @@ import { DmnModdleReader } from '../../adapter/DmnModdleReader'
 import type { ModdleElement } from '../../adapter/utils/moddle'
 import type { SimulationStore } from '../../simulation/SimulationStore'
 import { ModelerBridge } from '../../simulation/ModelerBridge'
+import { TOGGLE_EVENT } from '../../simulation/SimulationSwitch'
 import { SimulationForm } from '../../ui/SimulationForm'
+import type { DmnSimulation } from '../DmnSimulation'
 import type { EventBus, Injector } from '../dmnJsServices'
 import { RuleRowHighlighter, type Renderer } from './RuleRowHighlighter'
 
@@ -27,7 +29,7 @@ interface Components {
 }
 
 export class TableSimulation {
-  static $inject = ['eventBus', 'sheet', 'renderer', 'components', 'simulationStore', 'injector']
+  static $inject = ['eventBus', 'sheet', 'renderer', 'components', 'simulationStore', 'injector', 'dmnSimulation']
 
   private readonly reader = new DmnModdleReader()
   private readonly highlighter: RuleRowHighlighter
@@ -41,11 +43,16 @@ export class TableSimulation {
     components: Components,
     private readonly store: SimulationStore,
     injector: Injector,
+    simulation: DmnSimulation,
   ) {
     components.onGetComponent('table.before', () => SimulationForm)
 
-    this.highlighter = new RuleRowHighlighter(renderer, store)
+    this.highlighter = new RuleRowHighlighter(renderer, store, () => simulation.isActive())
     this.disposers.push(() => this.highlighter.dispose())
+
+    const onToggle = (): void => this.highlighter.refresh()
+    eventBus.on(TOGGLE_EVENT, onToggle)
+    this.disposers.push(() => eventBus.off(TOGGLE_EVENT, onToggle))
 
     // Build (or refresh) the model once the table has rendered, and whenever its
     // structure changes; a re-render drops the row highlight, so restore it.

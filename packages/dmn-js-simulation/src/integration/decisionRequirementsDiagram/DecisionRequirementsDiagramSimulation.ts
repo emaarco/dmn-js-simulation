@@ -3,7 +3,8 @@
  * graph. Mounts the input panel for the DRD's InputData leaves and lets
  * `DecisionResultOverlays` mark the decisions that fired. The per-decision
  * results are published to the shared `ModelerBridge` so drilling into a
- * decision table reflects the run.
+ * decision table reflects the run. While the simulation is off, neither the
+ * panel nor the last run is shown; the entered values stay.
  *
  * Registered as a diagram-js didi module (see `./index.ts`).
  */
@@ -17,6 +18,8 @@ import { DecisionRequirementsDiagramStore } from '../../simulation/DecisionRequi
 import { ModelerBridge } from '../../simulation/ModelerBridge'
 import { DecisionRequirementsDiagramPanel } from '../../ui/DecisionRequirementsDiagramPanel'
 import type { Translate } from '../../ui/utils/translate'
+import { TOGGLE_EVENT } from '../../simulation/SimulationSwitch'
+import type { DmnSimulation } from '../DmnSimulation'
 import type { EventBus, Injector } from '../dmnJsServices'
 import { DecisionResultOverlays, type Canvas, type ElementRegistry, type Overlays } from './DecisionResultOverlays'
 
@@ -25,7 +28,7 @@ interface DmnJsParent {
 }
 
 export class DecisionRequirementsDiagramSimulation {
-  static $inject = ['eventBus', 'canvas', 'elementRegistry', 'overlays', 'injector']
+  static $inject = ['eventBus', 'canvas', 'elementRegistry', 'overlays', 'injector', 'dmnSimulation']
 
   private readonly reader = new DmnModdleReader()
   private readonly store: DecisionRequirementsDiagramStore
@@ -40,13 +43,21 @@ export class DecisionRequirementsDiagramSimulation {
     elementRegistry: ElementRegistry,
     overlays: Overlays,
     injector: Injector,
+    private readonly simulation: DmnSimulation,
   ) {
     this.parent = injector.get('_parent', false)
     this.translate = injector.get<Translate>('translate', false) ?? undefined
     this.store = new DecisionRequirementsDiagramStore(ModelerBridge.forParent(this.parent))
     const resultOverlays = new DecisionResultOverlays(canvas, elementRegistry, overlays)
-    const drawLastRun = (): void => resultOverlays.show(this.store)
+    const drawLastRun = (): void => {
+      if (simulation.isActive()) resultOverlays.show(this.store)
+      else resultOverlays.hide()
+    }
     const unsubscribe = this.store.subscribe(drawLastRun)
+    const onToggle = (): void => {
+      drawLastRun()
+      this.syncPanel()
+    }
 
     // dmn-js imports the same definitions again when the user comes back from a decision table.
     const onImportDone = (): void => {
@@ -64,9 +75,11 @@ export class DecisionRequirementsDiagramSimulation {
     }
     eventBus.on('import.done', onImportDone)
     eventBus.on('elements.changed', onElementsChanged)
+    eventBus.on(TOGGLE_EVENT, onToggle)
     eventBus.on('diagram.destroy', () => {
       eventBus.off('import.done', onImportDone)
       eventBus.off('elements.changed', onElementsChanged)
+      eventBus.off(TOGGLE_EVENT, onToggle)
       this.store.setModel(null)
       unsubscribe()
       this.unmountPanel()
@@ -78,7 +91,7 @@ export class DecisionRequirementsDiagramSimulation {
   }
 
   private syncPanel(): void {
-    if (this.store.isSimulatable()) this.mountPanel()
+    if (this.simulation.isActive() && this.store.isSimulatable()) this.mountPanel()
     else this.unmountPanel()
   }
 

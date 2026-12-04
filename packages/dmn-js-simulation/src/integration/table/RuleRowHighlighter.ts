@@ -2,7 +2,7 @@
  * Reflects the current evaluation result in the rendered table by toggling CSS
  * classes on the rule rows: reported rules get `dmn-sim-match`, rules that
  * matched but were not reported get `dmn-sim-candidate`. Follows every store
- * change until disposed.
+ * change until disposed; shows nothing while the simulation is off.
  */
 
 import type { SimulationStore } from '../../simulation/SimulationStore'
@@ -19,8 +19,9 @@ export class RuleRowHighlighter {
   constructor(
     private readonly renderer: Renderer,
     private readonly store: SimulationStore,
+    private readonly isActive: () => boolean = () => true,
   ) {
-    this.unsubscribe = store.subscribe(() => this.apply())
+    this.unsubscribe = store.subscribe(() => this.refresh())
   }
 
   /**
@@ -34,7 +35,7 @@ export class RuleRowHighlighter {
     this.scheduled?.cancel()
     const apply = (): void => {
       this.scheduled = undefined
-      this.apply()
+      this.refresh()
     }
     this.scheduled = this.afterRender(apply)
   }
@@ -56,12 +57,13 @@ export class RuleRowHighlighter {
     return { cancel: () => clearTimeout(timeout) }
   }
 
-  private apply(): void {
+  /** Reflect the current result (or none, while off) on the rows as they are now. */
+  refresh(): void {
     if (this.disposed) return
     const container = this.renderer.getContainer()
     if (!container) return
 
-    const result = this.store.getResult()
+    const result = this.isActive() ? this.store.getResult() : null
     const reported = new Set(result?.reportedRuleIndices ?? [])
     const matched = new Set(result?.matchedRuleIndices ?? [])
 
