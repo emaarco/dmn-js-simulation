@@ -8,6 +8,7 @@
 import type { DecisionModel, RawValue } from '../domain/model'
 import type { EvaluationResult } from '../domain/results'
 import { DecisionTableEvaluator } from '../domain/DecisionTableEvaluator'
+import { InputDebounce, type EvaluateOn } from './InputDebounce'
 import type { ModelerBridge } from './ModelerBridge'
 import { Observable } from './Observable'
 
@@ -18,6 +19,8 @@ export class SimulationStore extends Observable {
   /** Whether `result` came from a local `run()` vs a reflected DRD run. */
   private resultIsLocal = false
   private bridge: ModelerBridge | null = null
+  private evaluateOn: EvaluateOn = 'run'
+  private readonly inputDebounce = new InputDebounce(() => this.run())
 
   getModel(): DecisionModel | null {
     return this.model
@@ -66,11 +69,24 @@ export class SimulationStore extends Observable {
     }
   }
 
-  /** Set one input value; any change invalidates the previous run. */
+  /**
+   * `'input'` evaluates by itself once the user pauses typing. Only user input
+   * does: a reflected DRD run is shown as it is, so the table keeps following
+   * the DRD until the user types into it.
+   */
+  setEvaluateOn(evaluateOn: EvaluateOn): void {
+    this.evaluateOn = evaluateOn
+  }
+
+  /**
+   * Set one input value. On `'run'` the change invalidates the previous run; on
+   * `'input'` the previous result stays until the new one is evaluated.
+   */
   setValue(index: number, value: RawValue): void {
     if (index < 0 || index >= this.values.length) return
     this.values = this.values.map((v, i) => (i === index ? value : v))
-    this.clearResult()
+    if (this.evaluateOn === 'input') this.inputDebounce.schedule()
+    else this.clearResult()
     this.notify()
   }
 
@@ -85,6 +101,7 @@ export class SimulationStore extends Observable {
 
   /** Clear inputs and result (keeps the model). */
   reset(): void {
+    this.inputDebounce.cancel()
     this.values = this.values.map(() => '')
     this.clearResult()
     this.notify()

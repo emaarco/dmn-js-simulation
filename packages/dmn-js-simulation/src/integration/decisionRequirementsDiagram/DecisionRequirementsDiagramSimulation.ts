@@ -66,6 +66,7 @@ export class DecisionRequirementsDiagramSimulation {
     this.parent = injector.get('_parent', false)
     this.translate = injector.get<Translate>('translate', false) ?? undefined
     this.store = new DecisionRequirementsDiagramStore(ModelerBridge.forParent(this.parent))
+    this.store.setEvaluateOn(config?.evaluateOn ?? 'run')
     const resultOverlays = new DecisionResultOverlays(canvas, elementRegistry, overlays)
     const drawLastRun = (): void => {
       if (simulation.isActive()) resultOverlays.show(this.store)
@@ -124,6 +125,7 @@ export class DecisionRequirementsDiagramSimulation {
         store: this.store,
         translate: this.translate,
         layout: this.config?.layout,
+        evaluateOn: this.config?.evaluateOn,
         hosted: !!this.viewHost,
       }),
     )

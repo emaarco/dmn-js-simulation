@@ -275,4 +275,17 @@ describe('DecisionRequirementsDiagramSimulation', () => {
       expect(panelIn(host)).not.toBeNull()
     })
   })
+
+  it('evaluates as the user types and shows no Simulate button when configured so', async () => {
+    vi.useFakeTimers()
+    try {
+      const { container, markers } = await mount('chaining/discount.dmn', null, { evaluateOn: 'input' })
+      expect(container.querySelector('.dmn-sim-run')).toBeNull()
+      enterAgeAndAmount(container)
+      vi.runAllTimers()
+      expect([...markers]).toEqual(['Decision_Level', 'Decision_Discount'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

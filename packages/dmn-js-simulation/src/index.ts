@@ -47,6 +47,7 @@ export type {
   DmnSimulation,
   DmnSimulationConfig,
   DmnSimulationContainer,
+  DmnSimulationEvaluateOn,
   DmnSimulationLayout,
   DmnSimulationToggleEvent,
   DmnSimulationViewType,

@@ -107,4 +107,16 @@ describe('TableSimulation in a host container', () => {
     eventBus.fire('diagram.destroy')
     expect(container.querySelector('.dmn-sim')).toBeNull()
   })
+
+  it('evaluates as the user types when configured so', () => {
+    vi.useFakeTimers()
+    try {
+      const { store } = mountTable({ evaluateOn: 'input' })
+      store.setValue(0, 'Fall')
+      vi.runAllTimers()
+      expect(store.getResult()).not.toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

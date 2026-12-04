@@ -8,11 +8,14 @@
 import { ModelerBridge } from '../simulation/ModelerBridge'
 import { SimulationSwitch, TOGGLE_EVENT } from '../simulation/SimulationSwitch'
 import type { SimulationLayout } from '../ui/utils/layout'
+import type { EvaluateOn } from '../simulation/InputDebounce'
 import type { EventBus, Injector } from './dmnJsServices'
 
 export type DmnSimulationViewType = 'drd' | 'decisionTable'
 
 export type DmnSimulationLayout = SimulationLayout
+
+export type DmnSimulationEvaluateOn = EvaluateOn
 
 /** An element, or one per view type; `null` leaves that view without simulation UI. */
 export type DmnSimulationContainer = HTMLElement | ((viewType: DmnSimulationViewType) => HTMLElement | null | undefined)
@@ -24,6 +27,8 @@ export interface DmnSimulationConfig {
   container?: DmnSimulationContainer
   /** `'inline'` puts inputs, result and actions in one row that wraps. Default `'stacked'`. */
   layout?: DmnSimulationLayout
+  /** `'input'` evaluates once the user pauses typing and drops the Simulate button. Default `'run'`. */
+  evaluateOn?: DmnSimulationEvaluateOn
 }
 
 export interface DmnSimulationToggleEvent {

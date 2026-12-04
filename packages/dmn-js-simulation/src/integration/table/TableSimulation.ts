@@ -16,7 +16,7 @@ import type { ModdleElement } from '../../adapter/utils/moddle'
 import type { SimulationStore } from '../../simulation/SimulationStore'
 import { ModelerBridge } from '../../simulation/ModelerBridge'
 import { TOGGLE_EVENT } from '../../simulation/SimulationSwitch'
-import { SimulationForm } from '../../ui/SimulationForm'
+import { SimulationForm, type SimulationFormProps } from '../../ui/SimulationForm'
 import { createElement } from 'inferno-create-element'
 import type { DmnSimulation, DmnSimulationConfig } from '../DmnSimulation'
 import { InfernoMount } from '../InfernoMount'
@@ -59,11 +59,12 @@ export class TableSimulation {
     simulation: DmnSimulation,
     config?: DmnSimulationConfig,
   ) {
-    const layout = config?.layout
-    if (config?.container) this.renderIntoHost(eventBus, injector, config.container, layout)
+    const formProps = { layout: config?.layout, evaluateOn: config?.evaluateOn }
+    store.setEvaluateOn(config?.evaluateOn ?? 'run')
+    if (config?.container) this.renderIntoHost(eventBus, injector, config.container, formProps)
     else {
       // One component for the table's lifetime: a new one per render would remount the form.
-      const SlotForm = (): unknown => createElement(SimulationForm, { layout })
+      const SlotForm = (): unknown => createElement(SimulationForm, formProps)
       components.onGetComponent('table.before', () => SlotForm)
     }
 
@@ -100,7 +101,7 @@ export class TableSimulation {
     eventBus: EventBus,
     injector: Injector,
     container: NonNullable<DmnSimulationConfig['container']>,
-    layout: DmnSimulationConfig['layout'],
+    formProps: SimulationFormProps,
   ): void {
     const form = new InfernoMount()
     const viewHost = new ViewHost(eventBus, container, 'decisionTable', () => {
@@ -108,7 +109,7 @@ export class TableSimulation {
       if (!parent) return form.unmount()
       form.mount(
         parent,
-        createElement(InjectorContext, { injector }, createElement(SimulationForm, { layout, hosted: true })),
+        createElement(InjectorContext, { injector }, createElement(SimulationForm, { ...formProps, hosted: true })),
       )
     })
     this.disposers.push(() => {

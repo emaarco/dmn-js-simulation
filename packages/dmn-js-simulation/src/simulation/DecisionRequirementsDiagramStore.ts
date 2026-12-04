@@ -8,6 +8,7 @@
 import type { DecisionRequirementsDiagramModel, RawValue } from '../domain/model'
 import type { DecisionRequirementsDiagramEvaluationResult } from '../domain/results'
 import { DecisionRequirementsDiagramEvaluator } from '../domain/DecisionRequirementsDiagramEvaluator'
+import { InputDebounce, type EvaluateOn } from './InputDebounce'
 import type { ModelerBridge } from './ModelerBridge'
 import { Observable } from './Observable'
 
@@ -15,6 +16,8 @@ export class DecisionRequirementsDiagramStore extends Observable {
   private model: DecisionRequirementsDiagramModel | null = null
   private values: Record<string, RawValue> = {}
   private result: DecisionRequirementsDiagramEvaluationResult | null = null
+  private evaluateOn: EvaluateOn = 'run'
+  private readonly inputDebounce = new InputDebounce(() => this.run())
 
   constructor(private readonly bridge: ModelerBridge | null) {
     super()
@@ -58,8 +61,14 @@ export class DecisionRequirementsDiagramStore extends Observable {
     this.notify()
   }
 
+  /** `'input'` runs (and publishes) by itself once the user pauses typing. */
+  setEvaluateOn(evaluateOn: EvaluateOn): void {
+    this.evaluateOn = evaluateOn
+  }
+
   setValue(inputId: string, value: RawValue): void {
     this.values = { ...this.values, [inputId]: value }
+    if (this.evaluateOn === 'input') this.inputDebounce.schedule()
     this.notify()
   }
 
@@ -71,6 +80,7 @@ export class DecisionRequirementsDiagramStore extends Observable {
   }
 
   reset(): void {
+    this.inputDebounce.cancel()
     this.values = {}
     this.clearResult()
     this.notify()

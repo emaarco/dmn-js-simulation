@@ -6,6 +6,7 @@
 import { createElement } from 'inferno-create-element'
 import { Component } from 'inferno'
 import type { DecisionRequirementsDiagramStore } from '../simulation/DecisionRequirementsDiagramStore'
+import type { EvaluateOn } from '../simulation/InputDebounce'
 import { InputField } from './InputField'
 import { untranslated, type Translate } from './utils/translate'
 import { rootClassName, type Placement } from './utils/layout'
@@ -13,6 +14,8 @@ import { rootClassName, type Placement } from './utils/layout'
 export interface DecisionRequirementsDiagramPanelProps extends Placement {
   store: DecisionRequirementsDiagramStore
   translate?: Translate
+  /** `'input'` evaluates as the user types, so there is no Simulate button. */
+  evaluateOn?: EvaluateOn
 }
 
 export class DecisionRequirementsDiagramPanel extends Component<
@@ -71,11 +74,13 @@ export class DecisionRequirementsDiagramPanel extends Component<
       createElement(
         'div',
         { className: 'dmn-sim-decision-requirements-diagram-actions' },
-        createElement(
-          'button',
-          { type: 'button', className: 'dmn-sim-run', onClick: this.onRun },
-          translate('Simulate'),
-        ),
+        this.props.evaluateOn === 'input'
+          ? null
+          : createElement(
+              'button',
+              { type: 'button', className: 'dmn-sim-run', onClick: this.onRun },
+              translate('Simulate'),
+            ),
         createElement(
           'button',
           { type: 'button', className: 'dmn-sim-reset', onClick: this.onReset },
