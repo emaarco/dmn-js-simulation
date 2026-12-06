@@ -6,7 +6,7 @@
 
 > Simulate DMN decision tables directly in a [dmn-js](https://github.com/bpmn-io/dmn-js) modeler — feed in concrete inputs and instantly see which rules match, which don't, and what the decision returns.
 
-![Drilling from the DRD into the Recommend Bike table, entering Road and 2500, then simulating highlights rule 3 and shows Model = Road Pro](https://raw.githubusercontent.com/emaarco/dmn-js-simulation/main/docs/screenshots/simulation.gif)
+![Switching the simulation on in the Recommend Bike DRD, entering Road and 2500 and simulating marks the decision with Road Pro; drilling into the table shows rule 3 highlighted and Model = Road Pro](https://raw.githubusercontent.com/emaarco/dmn-js-simulation/main/docs/screenshots/simulation.gif)
 
 ## The idea behind this project
 
