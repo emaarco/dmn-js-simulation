@@ -328,6 +328,44 @@ describe('DecisionRequirementsDiagramSimulation', () => {
     }
   })
 
+  it('runs the entered values again after an edit when evaluating as the user types', async () => {
+    vi.useFakeTimers()
+    try {
+      const { container, eventBus, definitions, markers, overlays } = await mount('chaining/discount.dmn', null, {
+        evaluateOn: 'input',
+      })
+      enterAgeAndAmount(container)
+      vi.runAllTimers()
+      drgElement(definitions, 'Decision_Discount').name = 'Discount (edited)'
+      eventBus.fire('elements.changed')
+      expect([...markers]).toEqual(['Decision_Level', 'Decision_Discount'])
+      expect(overlays).toHaveLength(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('runs again when a decision table was edited before coming back, when evaluating as the user types', async () => {
+    vi.useFakeTimers()
+    try {
+      const { container, eventBus, definitions, badges } = await mount('chaining/discount.dmn', null, {
+        evaluateOn: 'input',
+      })
+      enterAgeAndAmount(container)
+      vi.runAllTimers()
+      const before = badges.map(badge => badge.textContent)
+      const levelTable = drgElement(definitions, 'Decision_Level').decisionLogic as ModdleElement
+      const [youngRule] = levelTable.rule as ModdleElement[]
+      const [ageCondition] = youngRule.inputEntry as ModdleElement[]
+      ageCondition.text = '< 20'
+      eventBus.fire('import.done')
+      expect(badges.map(badge => badge.textContent)).not.toEqual(before)
+      expect(badges).not.toHaveLength(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it.each([
     ['the viewer is destroyed', (m: Awaited<ReturnType<typeof mount>>) => m.eventBus.fire('diagram.destroy')],
     ['the simulation is switched off', (m: Awaited<ReturnType<typeof mount>>) => m.simulation.toggle(false)],

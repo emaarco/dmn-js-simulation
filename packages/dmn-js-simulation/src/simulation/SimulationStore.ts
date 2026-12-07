@@ -11,8 +11,10 @@ import { DecisionTableEvaluator } from '../domain/DecisionTableEvaluator'
 import { InputDebounce, type EvaluateOn } from './InputDebounce'
 import type { ModelerBridge } from './ModelerBridge'
 import { Observable } from './Observable'
+import type { InputValues, SimulationInputs } from './SimulationInputs'
+import { changesAnyValue } from './utils/changedValues'
 
-export class SimulationStore extends Observable {
+export class SimulationStore extends Observable implements SimulationInputs {
   /** No dependencies; declared so didi never parses them from the source, which a class-field transform rewrites. */
   static readonly $inject: readonly string[] = []
 
@@ -38,22 +40,33 @@ export class SimulationStore extends Observable {
   }
 
   /**
-   * Adopt a (re)built decision table. Values the user already entered are kept
-   * for inputs that still exist (matched by id), so a live edit does not wipe
-   * the form; the previous result is dropped because rules or outputs may have
-   * changed. An unchanged model is ignored.
+   * Adopt a (re)built decision table, e.g. when the table is opened: entered
+   * values are kept for inputs that still exist, the result is dropped, and a
+   * DRD run is reflected. An unchanged model is ignored.
    */
   setModel(model: DecisionModel | null): void {
-    if (model && this.model && this.sameModel(this.model, model)) return
-    this.inputDebounce.cancel()
-    const previous = this.model
-    const previousValues = this.values
-    this.model = model
-    this.values = (model?.inputs ?? []).map(input => {
-      const previousIndex = previous ? previous.inputs.findIndex(p => p.id === input.id) : -1
-      return previousIndex >= 0 ? (previousValues[previousIndex] ?? '') : ''
-    })
-    this.clearResult()
+    if (this.isUnchanged(model)) return
+    this.adopt(model)
+    this.notify()
+    this.reflectBridge()
+  }
+
+  /**
+   * Adopt the table after an edit in it. Like `setModel`, but on `'input'` the
+   * kept values are evaluated against the edited table right away when they had
+   * a result or were about to be evaluated, so the result follows the edit. A
+   * table that showed a DRD run keeps following the DRD's next run.
+   */
+  updateModel(model: DecisionModel | null): void {
+    if (this.isUnchanged(model)) return
+    const typed = this.inputDebounce.isPending()
+    const reevaluate = this.evaluateOn === 'input' && (this.result !== null || typed)
+    const followsDrd = !this.resultIsLocal && !typed
+    this.adopt(model)
+    if (reevaluate && model) {
+      this.evaluate(!followsDrd)
+      return
+    }
     this.notify()
     this.reflectBridge()
   }
@@ -94,11 +107,43 @@ export class SimulationStore extends Observable {
     this.notify()
   }
 
+  /** The input values keyed by the id of the table's `<input>`; an empty input is `''`. */
+  getValuesById(): InputValues {
+    const inputs = this.model?.inputs ?? []
+    return Object.fromEntries(inputs.map((input, i) => [input.id, this.values[i] ?? '']))
+  }
+
+  /**
+   * Set the inputs `values` names by id and keep the others; ids that are no
+   * input of the table are ignored. A change evaluates right away on
+   * `'input'` and invalidates the previous run on `'run'`, as typing does.
+   */
+  setValuesById(values: InputValues): void {
+    const inputs = this.model?.inputs ?? []
+    const known = Object.fromEntries(Object.entries(values).filter(([id]) => inputs.some(input => input.id === id)))
+    if (!changesAnyValue(this.getValuesById(), known)) return
+    this.inputDebounce.cancel()
+    this.values = inputs.map((input, i) =>
+      Object.prototype.hasOwnProperty.call(known, input.id) ? known[input.id] : this.values[i],
+    )
+    if (this.evaluateOn === 'input') {
+      this.run()
+      return
+    }
+    this.clearResult()
+    this.notify()
+  }
+
   /** Evaluate the table against the current inputs (empty ones as `null`) and store the result. */
   run(): EvaluationResult | null {
+    return this.evaluate(true)
+  }
+
+  /** `isLocal: false` keeps a table that showed a DRD run open to the DRD's next run. */
+  private evaluate(isLocal: boolean): EvaluationResult | null {
     if (!this.model) return null
     this.result = new DecisionTableEvaluator(this.model).evaluate(this.values)
-    this.resultIsLocal = true
+    this.resultIsLocal = isLocal
     this.notify()
     return this.result
   }
@@ -153,7 +198,24 @@ export class SimulationStore extends Observable {
     this.resultIsLocal = false
   }
 
-  private sameModel(a: DecisionModel, b: DecisionModel): boolean {
-    return JSON.stringify(a) === JSON.stringify(b)
+  /**
+   * Values the user already entered are kept for inputs that still exist
+   * (matched by id), so a live edit does not wipe the form; the previous result
+   * is dropped because rules or outputs may have changed.
+   */
+  private adopt(model: DecisionModel | null): void {
+    this.inputDebounce.cancel()
+    const previous = this.model
+    const previousValues = this.values
+    this.model = model
+    this.values = (model?.inputs ?? []).map(input => {
+      const previousIndex = previous ? previous.inputs.findIndex(p => p.id === input.id) : -1
+      return previousIndex >= 0 ? (previousValues[previousIndex] ?? '') : ''
+    })
+    this.clearResult()
+  }
+
+  private isUnchanged(model: DecisionModel | null): boolean {
+    return !!model && !!this.model && JSON.stringify(model) === JSON.stringify(this.model)
   }
 }

@@ -17,6 +17,10 @@ export class InputDebounce {
     }, PAUSE_MS)
   }
 
+  isPending(): boolean {
+    return this.pending !== undefined
+  }
+
   cancel(): void {
     if (this.pending === undefined) return
     clearTimeout(this.pending)

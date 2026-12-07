@@ -13,6 +13,7 @@
 
 import { DmnModdleReader } from '../../adapter/DmnModdleReader'
 import type { ModdleElement } from '../../adapter/utils/moddle'
+import type { DecisionModel } from '../../domain/model'
 import type { SimulationStore } from '../../simulation/SimulationStore'
 import { ModelerBridge } from '../../simulation/ModelerBridge'
 import { TOGGLE_EVENT } from '../../simulation/SimulationSwitch'
@@ -78,17 +79,21 @@ export class TableSimulation {
     eventBus.on(TOGGLE_EVENT, onToggle)
     this.disposers.push(() => eventBus.off(TOGGLE_EVENT, onToggle))
 
-    // Build (or refresh) the model once the table has rendered, and whenever its
-    // structure changes; a re-render drops the row highlight, so restore it.
-    const onRender = (): void => {
-      this.refreshModel()
+    // Build the model once the table has rendered, and refresh it whenever an
+    // edit changes its structure; a re-render drops the row highlight, so restore it.
+    const onImport = (): void => {
+      this.store.setModel(this.readModel())
       this.highlighter.applyAfterRender()
     }
-    eventBus.on('import.render.complete', onRender)
-    eventBus.on('elements.changed', onRender)
+    const onEdit = (): void => {
+      this.store.updateModel(this.readModel())
+      this.highlighter.applyAfterRender()
+    }
+    eventBus.on('import.render.complete', onImport)
+    eventBus.on('elements.changed', onEdit)
     this.disposers.push(() => {
-      eventBus.off('import.render.complete', onRender)
-      eventBus.off('elements.changed', onRender)
+      eventBus.off('import.render.complete', onImport)
+      eventBus.off('elements.changed', onEdit)
     })
 
     // The bridge outlives this viewer (one per parent Manager), so we MUST
@@ -136,9 +141,9 @@ export class TableSimulation {
     for (const dispose of this.disposers.splice(0)) dispose()
   }
 
-  private refreshModel(): void {
+  private readModel(): DecisionModel | null {
     const businessObject = this.sheet.getRoot()?.businessObject
     const isDecisionTable = businessObject?.$type === 'dmn:DecisionTable'
-    this.store.setModel(isDecisionTable ? this.reader.readDecisionTable(businessObject) : null)
+    return isDecisionTable ? this.reader.readDecisionTable(businessObject) : null
   }
 }

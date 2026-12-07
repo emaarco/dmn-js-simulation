@@ -1,12 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { DmnSimulation } from '../../src/integration/DmnSimulation'
+import type { SimulationInputs } from '../../src/simulation/SimulationInputs'
 import { fakeEventBus } from '../support/fakeEventBus'
 
-function view(parent: object | null, config?: { active?: boolean }) {
+function view(parent: object | null, config?: { active?: boolean }, inputs: SimulationInputs | null = null) {
   const eventBus = fakeEventBus()
   const fired: unknown[] = []
   eventBus.on('dmnSimulation.toggle', event => fired.push(event))
-  const injector = { get: (name: string) => (name === '_parent' ? parent : null) }
+  const services: Record<string, unknown> = { _parent: parent, dmnSimulationInputs: inputs }
+  const injector = { get: (name: string) => services[name] ?? null }
   const simulation = new DmnSimulation(eventBus as never, injector as never, config)
   return { simulation, eventBus, fired }
 }
@@ -62,6 +64,25 @@ describe('DmnSimulation', () => {
     const { simulation } = view(null, { active: false })
     simulation.toggle()
     expect(simulation.isActive()).toBe(true)
+  })
+
+  it("reads, sets and runs the view's inputs", () => {
+    const inputs = { getValuesById: vi.fn(() => ({ season: 'Winter' })), setValuesById: vi.fn(), run: vi.fn() }
+    const { simulation } = view({}, undefined, inputs)
+    expect(simulation.getValues()).toEqual({ season: 'Winter' })
+    simulation.setValues({ season: 'Fall' })
+    expect(inputs.setValuesById).toHaveBeenCalledWith({ season: 'Fall' })
+    simulation.run()
+    expect(inputs.run).toHaveBeenCalledOnce()
+  })
+
+  it('has no values and ignores them in a view without inputs', () => {
+    const { simulation } = view({})
+    expect(simulation.getValues()).toEqual({})
+    expect(() => {
+      simulation.setValues({ season: 'Fall' })
+      simulation.run()
+    }).not.toThrow()
   })
 
   it('stops announcing once its viewer is destroyed', () => {

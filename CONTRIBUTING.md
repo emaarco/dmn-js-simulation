@@ -16,6 +16,10 @@ The repository is an npm-workspaces monorepo:
 
 - `packages/dmn-js-simulation` — the published library
 - `packages/example` — an example dmn-js modeler
+- `docs/` — the reference for hosts (options, service API, theming, the
+  evaluation core). The two READMEs (root and `packages/dmn-js-simulation`, the
+  npm page) stay short and link here; the npm README uses absolute GitHub URLs,
+  because the package ships only `dist/`.
 
 ## Scripts
 

@@ -12,6 +12,7 @@ import { SimulationSwitch, TOGGLE_EVENT } from '../simulation/SimulationSwitch'
 import type { SimulationLayout } from '../ui/utils/layout'
 import type { ResetButtonVariant } from '../ui/ResetButton'
 import type { EvaluateOn } from '../simulation/InputDebounce'
+import type { InputValues, SimulationInputs } from '../simulation/SimulationInputs'
 import type { EventBus, Injector } from './dmnJsServices'
 
 export type DmnSimulationViewType = 'drd' | 'decisionTable'
@@ -27,6 +28,13 @@ export type DmnSimulationBadgeLabel = 'value' | 'named'
 
 /** Where the badge sits under its decision: at the left edge, or centred. */
 export type DmnSimulationBadgeAlign = 'start' | 'center'
+
+/**
+ * A view's input values, keyed by the input's id in the DMN: the `<input>` of a
+ * decision table, the `<inputData>` of a DRD. Values are what the form holds:
+ * strings as typed (`''` = empty), or the values of a reflected DRD run.
+ */
+export type DmnSimulationValues = InputValues
 
 /** An element, or one per view type; `null` leaves that view without simulation UI. */
 export type DmnSimulationContainer = HTMLElement | ((viewType: DmnSimulationViewType) => HTMLElement | null | undefined)
@@ -65,7 +73,11 @@ export class DmnSimulation {
   private readonly simulationSwitch: SimulationSwitch
   private available = true
 
-  constructor(eventBus: EventBus, injector: Injector, config?: DmnSimulationConfig) {
+  constructor(
+    eventBus: EventBus,
+    private readonly injector: Injector,
+    config?: DmnSimulationConfig,
+  ) {
     const bridge = ModelerBridge.forParent(injector.get('_parent', false))
     this.simulationSwitch = bridge?.simulationSwitch ?? new SimulationSwitch()
     this.simulationSwitch.adopt(config?.active ?? true)
@@ -93,5 +105,29 @@ export class DmnSimulation {
   /** Whether this view's model can be simulated: a decision table always, a DRD once it has a decision and an InputData. */
   isAvailable(): boolean {
     return this.available
+  }
+
+  /** This view's input values, one entry per input of its decision table or DRD; `{}` before an import. */
+  getValues(): DmnSimulationValues {
+    return this.inputs()?.getValuesById() ?? {}
+  }
+
+  /**
+   * Set the inputs `values` names and keep the others; ids this view does not
+   * have are ignored. Like typing: on `evaluateOn: 'input'` a change evaluates
+   * right away, on `'run'` it waits for the Simulate button or `run()`.
+   */
+  setValues(values: DmnSimulationValues): void {
+    this.inputs()?.setValuesById(values)
+  }
+
+  /** Evaluate this view's current inputs now, whatever `evaluateOn` says. */
+  run(): void {
+    this.inputs()?.run()
+  }
+
+  /** Looked up on use: the view's integration, which provides it, depends on this service. */
+  private inputs(): SimulationInputs | null {
+    return this.injector.get<SimulationInputs>('dmnSimulationInputs', false)
   }
 }
