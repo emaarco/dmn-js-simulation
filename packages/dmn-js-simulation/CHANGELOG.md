@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/emaarco/dmn-js-simulation/compare/v0.8.0...v0.9.0) (2026-12-07)
+
+
+### Features
+
+* let a host read and set the simulation's input values ([#123](https://github.com/emaarco/dmn-js-simulation/issues/123)) ([b97a10c](https://github.com/emaarco/dmn-js-simulation/commit/b97a10c366f746ca8dedbd125f8f596f7a6edb2a))
+
 ## [0.8.0](https://github.com/emaarco/dmn-js-simulation/compare/v0.7.0...v0.8.0) (2026-12-07)
 
 
