@@ -46,10 +46,13 @@ export { ModelerBridge, type TableReflection } from './simulation/ModelerBridge'
 export type {
   DmnSimulation,
   DmnSimulationAvailabilityEvent,
+  DmnSimulationBadgeAlign,
+  DmnSimulationBadgeLabel,
   DmnSimulationConfig,
   DmnSimulationContainer,
   DmnSimulationEvaluateOn,
   DmnSimulationLayout,
+  DmnSimulationResetButton,
   DmnSimulationToggleEvent,
   DmnSimulationViewType,
 } from './integration/DmnSimulation'

@@ -19,3 +19,8 @@ export function formatValue(value: unknown): string {
     return '–'
   }
 }
+
+/** A value as a literal next to its name (`dish = "Steak"`): a string in quotes, anything else as `formatValue`. */
+export function formatLiteral(value: unknown): string {
+  return typeof value === 'string' ? JSON.stringify(value) : formatValue(value)
+}

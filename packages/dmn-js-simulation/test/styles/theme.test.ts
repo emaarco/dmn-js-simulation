@@ -81,10 +81,20 @@ describe('the default theme', () => {
 })
 
 describe('the inline layout', () => {
+  it('sizes its row by a font size that defaults to 13px', () => {
+    expect(tokenLayer!.body).toMatch(/--_dmn-sim-inline-font-size:\s*var\(--dmn-sim-inline-font-size, 13px\);/)
+    expect(all.find(rule => rule.selector === '.dmn-sim--inline')?.body).toMatch(
+      /font-size: var\(--_dmn-sim-inline-font-size\);/,
+    )
+  })
+
   it.each(['.dmn-sim--inline .dmn-sim-input', '.dmn-sim--inline .dmn-sim-run, .dmn-sim--inline .dmn-sim-reset'])(
-    'keeps %s at least 24px tall, the minimum target size',
+    'keeps %s at least 24px tall at the default size, the minimum target size',
     selector => {
-      expect(all.find(rule => rule.selector === selector)?.body).toMatch(/min-height: 24px/)
+      const body = all.find(rule => rule.selector === selector)?.body
+      // 24em / 13 is 24px at the default 13px; a host that sets a smaller size takes the smaller targets.
+      expect(body).toMatch(/min-height: calc\(24em \/ 13\)/)
+      expect(body).toMatch(/font-size: 1em/)
     },
   )
 })

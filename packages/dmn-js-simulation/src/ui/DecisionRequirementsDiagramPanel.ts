@@ -8,6 +8,7 @@ import { Component } from 'inferno'
 import type { DecisionRequirementsDiagramStore } from '../simulation/DecisionRequirementsDiagramStore'
 import type { EvaluateOn } from '../simulation/InputDebounce'
 import { InputField } from './InputField'
+import { ResetButton, type ResetButtonVariant } from './ResetButton'
 import { untranslated, type Translate } from './utils/translate'
 import { rootClassName, type Placement } from './utils/layout'
 
@@ -16,6 +17,8 @@ export interface DecisionRequirementsDiagramPanelProps extends Placement {
   translate?: Translate
   /** `'input'` evaluates as the user types, so there is no Simulate button. */
   evaluateOn?: EvaluateOn
+  /** `'icon'` renders Reset as an icon button. */
+  resetButton?: ResetButtonVariant
 }
 
 export class DecisionRequirementsDiagramPanel extends Component<
@@ -86,11 +89,7 @@ export class DecisionRequirementsDiagramPanel extends Component<
               { type: 'button', className: 'dmn-sim-run', onClick: this.onRun },
               translate('Simulate'),
             ),
-        createElement(
-          'button',
-          { type: 'button', className: 'dmn-sim-reset', onClick: this.onReset },
-          translate('Reset'),
-        ),
+        createElement(ResetButton, { variant: this.props.resetButton, translate, onReset: this.onReset }),
       ),
     )
   }

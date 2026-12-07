@@ -1,11 +1,13 @@
 /**
  * Draws a DRD run on the canvas: every decision that fired gets a marker and a
- * badge overlay showing its result value.
+ * badge overlay showing its result value, optionally named and centred.
  */
 
 import type { ModdleElement } from '../../adapter/utils/moddle'
+import type { DecisionRequirementsDiagramDecision } from '../../domain/model'
 import type { DecisionRequirementsDiagramStore } from '../../simulation/DecisionRequirementsDiagramStore'
-import { formatValue } from '../../ui/utils/formatValue'
+import { formatLiteral, formatValue } from '../../ui/utils/formatValue'
+import type { DmnSimulationBadgeAlign, DmnSimulationBadgeLabel } from '../DmnSimulation'
 
 export interface Canvas {
   getContainer(): HTMLElement
@@ -14,6 +16,7 @@ export interface Canvas {
 }
 export interface DiagramElement {
   id: string
+  width?: number
   businessObject?: ModdleElement
 }
 export interface ElementRegistry {
@@ -25,8 +28,14 @@ export interface Overlays {
   remove(filter: string | { type?: string }): void
 }
 
+export interface BadgeOptions {
+  label?: DmnSimulationBadgeLabel
+  align?: DmnSimulationBadgeAlign
+}
+
 const FIRED_MARKER = 'dmn-sim-fired'
 const OVERLAY_TYPE = 'dmn-sim-decision-requirements-diagram'
+const BADGE_OFFSET = -6
 
 export class DecisionResultOverlays {
   private markedIds: string[] = []
@@ -35,12 +44,14 @@ export class DecisionResultOverlays {
     private readonly canvas: Canvas,
     private readonly elementRegistry: ElementRegistry,
     private readonly overlays: Overlays,
+    private readonly badge: BadgeOptions = {},
   ) {}
 
   show(store: DecisionRequirementsDiagramStore): void {
     this.hide()
     const result = store.getResult()
     if (!result) return
+    const decisions = new Map(store.getModel()?.decisions.map(decision => [decision.id, decision]))
     for (const decisionId of store.firedDecisionIds()) {
       const element = this.findDecisionElement(decisionId)
       if (!element) continue
@@ -48,8 +59,11 @@ export class DecisionResultOverlays {
       this.markedIds.push(element.id)
       const badge = document.createElement('div')
       badge.className = 'dmn-sim-badge'
-      badge.textContent = formatValue(result.results[decisionId].value)
-      this.overlays.add(element, OVERLAY_TYPE, { position: { bottom: -6, left: 0 }, html: badge })
+      badge.textContent = this.badgeText(result.results[decisionId].value, decisions.get(decisionId))
+      const centred = this.badge.align === 'center'
+      if (centred) badge.classList.add('dmn-sim-badge--center')
+      const left = centred ? (element.width ?? 0) / 2 : 0
+      this.overlays.add(element, OVERLAY_TYPE, { position: { bottom: BADGE_OFFSET, left }, html: badge })
     }
   }
 
@@ -60,6 +74,19 @@ export class DecisionResultOverlays {
     }
     this.markedIds = []
     this.overlays.remove({ type: OVERLAY_TYPE })
+  }
+
+  private badgeText(value: unknown, decision: DecisionRequirementsDiagramDecision | undefined): string {
+    if (this.badge.label !== 'named' || !decision) return formatValue(value)
+    return `${this.outputName(decision)} = ${formatLiteral(value)}`
+  }
+
+  /** The name the result goes by: a decision table's single named output, else the decision's variable. */
+  private outputName(decision: DecisionRequirementsDiagramDecision): string {
+    const { logic } = decision
+    const singleOutput =
+      logic.kind === 'decisionTable' && logic.model.outputs.length === 1 ? logic.model.outputs[0] : null
+    return singleOutput?.declaredName || decision.variableName
   }
 
   private findDecisionElement(decisionId: string): DiagramElement | undefined {

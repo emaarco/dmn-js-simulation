@@ -19,7 +19,8 @@ During `dev`, Vite aliases `@emaarco/dmn-js-simulation` straight to the sibling 
 
 - Registering the simulation module on both the **decision-table** and **DRD** views via `additionalModules`.
 - A **Simulation** button that switches the add-on off and on through its `dmnSimulation` service.
-- **`?bar`** (or "Simulation als Leiste unten" in the menu): the host-placement options — the simulation renders into a bar of the page (`container`), in one row (`layout: 'inline'`), and evaluates as you type (`evaluateOn: 'input'`).
+- **`?bar`** (or "Simulation als Leiste unten" in the menu): the host-placement options — the simulation renders into a bar of the page (`container`), in one row (`layout: 'inline'`), evaluates as you type (`evaluateOn: 'input'`), with Reset as an icon (`resetButton: 'icon'`) and named, centred DRD badges (`badgeLabel: 'named'`, `badgeAlign: 'center'`).
+- **`?viewer`**: the same models in dmn-js's read-only `Viewer` instead of the Modeler (combine it with `?bar`).
 - A file picker that loads bundled `.dmn` samples — plus drag-and-drop of your own `.dmn`/`.xml` files onto the canvas.
 - Sample models under [`public/`](./public):
   - **`hit-policies/`** — one table per DMN hit policy (`unique`, `first`, `any`, `priority`, `collect`, `collect-sum`, `rule-order`, `output-order`).

@@ -82,12 +82,15 @@ modeler.getActiveViewer().on('dmnSimulation.toggle', ({ active }) => updateButto
 modeler.getActiveViewer().on('dmnSimulation.availability', ({ available }) => showButton(available))
 ```
 
-| Option       | Default     | What it does                                                                                                                                                                                               |
-| ------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `active`     | `true`      | Whether the simulation starts on. While off, no form, panel, row highlight or DRD badge is shown; the entered values and the last result stay.                                                             |
-| `container`  | —           | An element, or `(viewType: 'drd' \| 'decisionTable') => HTMLElement \| null`. The form and the DRD panel render there instead of above the table and in the DRD's corner; `null` leaves a view without UI. |
-| `layout`     | `'stacked'` | `'inline'` puts inputs, Simulate, result and Reset in one row that wraps; the DRD panel drops its title.                                                                                                   |
-| `evaluateOn` | `'run'`     | `'input'` evaluates once the user pauses typing and leaves out the Simulate button.                                                                                                                        |
+| Option        | Default     | What it does                                                                                                                                                                                               |
+| ------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `active`      | `true`      | Whether the simulation starts on. While off, no form, panel, row highlight or DRD badge is shown; the entered values and the last result stay.                                                             |
+| `container`   | —           | An element, or `(viewType: 'drd' \| 'decisionTable') => HTMLElement \| null`. The form and the DRD panel render there instead of above the table and in the DRD's corner; `null` leaves a view without UI. |
+| `layout`      | `'stacked'` | `'inline'` puts inputs, Simulate, result and Reset in one row that wraps; the DRD panel drops its title.                                                                                                   |
+| `evaluateOn`  | `'run'`     | `'input'` evaluates once the user pauses typing and leaves out the Simulate button.                                                                                                                        |
+| `resetButton` | `'text'`    | `'icon'` renders Reset as an icon button (`rotate-ccw`), named by its title and `aria-label`.                                                                                                              |
+| `badgeLabel`  | `'value'`   | `'named'` labels a fired decision's badge in the DRD with its output name: `dish = "Steak"`, a list as `["a","b"]`. A table with more than one output, or a literal expression, goes by its variable name. |
+| `badgeAlign`  | `'start'`   | `'center'` centres the badge under its decision instead of starting at its left edge.                                                                                                                      |
 
 The on/off state belongs to the modeler, not to a view: switching between the
 DRD and a decision table keeps it. Whether a view can be simulated belongs to
@@ -100,8 +103,30 @@ add-on appends an element of its own and leaves the rest of your container
 alone; there the UI has no card or position of its own, your container owns
 them. The types are exported: `DmnSimulation`, `DmnSimulationConfig`,
 `DmnSimulationContainer`, `DmnSimulationLayout`, `DmnSimulationEvaluateOn`,
-`DmnSimulationViewType`, `DmnSimulationToggleEvent` and
+`DmnSimulationViewType`, `DmnSimulationResetButton`, `DmnSimulationBadgeLabel`,
+`DmnSimulationBadgeAlign`, `DmnSimulationToggleEvent` and
 `DmnSimulationAvailabilityEvent`.
+
+### In the read-only Viewer
+
+The same modules work in dmn-js's read-only `dmn-js/lib/Viewer`, under the
+same `decisionTable` and `drd` keys and with the same options. A slide, a
+documentation page or any other host that only shows decisions can still
+simulate them:
+
+```ts
+import DmnViewer from 'dmn-js/lib/Viewer'
+import DmnSimulationModule from '@emaarco/dmn-js-simulation'
+import '@emaarco/dmn-js-simulation/assets/dmn-js-simulation.css'
+
+const row = document.querySelector<HTMLElement>('#simulation-row')!
+const viewer = new DmnViewer({
+  container: '#canvas',
+  common: { dmnSimulation: { container: row, layout: 'inline', evaluateOn: 'input' } },
+  decisionTable: { additionalModules: [DmnSimulationModule.decisionTable] },
+  drd: { additionalModules: [DmnSimulationModule.decisionRequirementsDiagram] },
+})
+```
 
 ### Theming
 
@@ -119,14 +144,41 @@ simulation without overrides. To set a look of your own, set any
 }
 ```
 
-The variables: `--dmn-sim-font`, `--dmn-sim-font-mono`, `--dmn-sim-surface`,
-`--dmn-sim-ink`, `--dmn-sim-muted`, `--dmn-sim-line`, `--dmn-sim-disabled-ink`,
+The variables: `--dmn-sim-font`, `--dmn-sim-font-mono`,
+`--dmn-sim-inline-font-size`, `--dmn-sim-surface`, `--dmn-sim-ink`,
+`--dmn-sim-muted`, `--dmn-sim-line`, `--dmn-sim-disabled-ink`,
 `--dmn-sim-output-bg`, `--dmn-sim-panel-bg`, `--dmn-sim-accent`,
 `--dmn-sim-accent-ink`, `--dmn-sim-accent-soft`, `--dmn-sim-on-accent`,
 `--dmn-sim-success(-soft)`, `--dmn-sim-warning(-soft)`, `--dmn-sim-danger(-soft)`,
 `--dmn-sim-match-bg`, `--dmn-sim-match-accent`, `--dmn-sim-candidate-bg`,
 `--dmn-sim-fired`, `--dmn-sim-space-1…3`, `--dmn-sim-radius-sm|md|lg|pill`,
 `--dmn-sim-shadow-1…3`, `--dmn-sim-motion-fast` and `--dmn-sim-ease`.
+
+Every size in the inline row follows `--dmn-sim-inline-font-size` (default
+`13px`; `1em` follows your container's font size), so a compact host scales it
+with that and the spacing and radius variables. A row inside a 22px island, as
+on a slide, and one inside a 32px island, as in an editor:
+
+```css
+.tile-row {
+  height: 22px;
+  --dmn-sim-inline-font-size: 9px;
+  --dmn-sim-space-2: 4px;
+  --dmn-sim-space-3: 7px;
+  --dmn-sim-radius-md: 4px;
+}
+
+.workspace-row {
+  height: 32px;
+  --dmn-sim-inline-font-size: 12.5px;
+  --dmn-sim-space-2: 6px;
+  --dmn-sim-space-3: 12px;
+  --dmn-sim-radius-md: 6px;
+}
+```
+
+Below the default size the inputs and buttons get smaller than the 24px
+minimum target size; leave room around them.
 
 ### Evaluate without a modeler
 

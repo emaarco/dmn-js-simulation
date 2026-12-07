@@ -33,6 +33,14 @@ describe('DecisionModelBuilder', () => {
     )
     expect(model.inputs[0].label).toBe('Season')
     expect(model.outputs[0].name).toBe('Dish')
+    expect(model.outputs[0].declaredName).toBeUndefined()
+  })
+
+  it("keeps an output's declared name apart from its fallbacks", () => {
+    const model = new DecisionModelBuilder().build(
+      raw({ outputs: [{ id: 'o', name: 'desiredDish', label: 'Dish', typeRef: 'string', outputValues: '' }] }),
+    )
+    expect(model.outputs[0]).toMatchObject({ name: 'desiredDish', declaredName: 'desiredDish', label: 'Dish' })
   })
 
   it('normalises the hit policy and accepts only known aggregations', () => {

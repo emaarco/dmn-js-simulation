@@ -18,6 +18,7 @@ import { TOGGLE_EVENT } from '../simulation/SimulationSwitch'
 import type { EvaluateOn } from '../simulation/InputDebounce'
 import { InputField } from './InputField'
 import { ResultBar } from './ResultBar'
+import { ResetButton, type ResetButtonVariant } from './ResetButton'
 import { untranslated, type Translate } from './utils/translate'
 import { rootClassName, type Placement } from './utils/layout'
 
@@ -32,6 +33,8 @@ interface ToggleEvents {
 export interface SimulationFormProps extends Placement {
   /** `'input'` evaluates as the user types, so there is no Simulate button. */
   evaluateOn?: EvaluateOn
+  /** `'icon'` renders Reset as an icon button. */
+  resetButton?: ResetButtonVariant
 }
 
 export class SimulationForm extends Component<SimulationFormProps, { tick: number }> {
@@ -107,11 +110,11 @@ export class SimulationForm extends Component<SimulationFormProps, { tick: numbe
             },
             this.translate('Simulate'),
           )
-    const reset = createElement(
-      'button',
-      { type: 'button', className: 'dmn-sim-reset', onClick: this.onReset },
-      this.translate('Reset'),
-    )
+    const reset = createElement(ResetButton, {
+      variant: this.props.resetButton,
+      translate: this.translate,
+      onReset: this.onReset,
+    })
     // Always rendered, so a screen reader announces each result, also the first and also without a Simulate click.
     const resultBar = createElement(
       'div',

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatValue } from '../../../src/ui/utils/formatValue'
+import { formatLiteral, formatValue } from '../../../src/ui/utils/formatValue'
 import { coerceValue } from '../../../src/domain/utils/feel'
 
 describe('formatValue', () => {
@@ -36,5 +36,26 @@ describe('formatValue', () => {
   it('renders plain objects/arrays as compact JSON', () => {
     expect(formatValue({ a: 1 })).toBe('{"a":1}')
     expect(formatValue([1, 2])).toBe('[1,2]')
+  })
+})
+
+describe('formatLiteral', () => {
+  it('quotes a string, as FEEL writes it', () => {
+    expect(formatLiteral('Steak')).toBe('"Steak"')
+    expect(formatLiteral('say "hi"')).toBe('"say \\"hi\\""')
+  })
+
+  it('renders everything else as formatValue does', () => {
+    for (const value of [
+      42,
+      true,
+      null,
+      ['a', 'b'],
+      { a: 1 },
+      new Date('2026-01-02T00:00:00Z'),
+      coerceValue('2026-01-02', 'date'),
+    ]) {
+      expect(formatLiteral(value)).toBe(formatValue(value))
+    }
   })
 })

@@ -13,6 +13,9 @@ import type { ModelerBridge } from './ModelerBridge'
 import { Observable } from './Observable'
 
 export class SimulationStore extends Observable {
+  /** No dependencies; declared so didi never parses them from the source, which a class-field transform rewrites. */
+  static readonly $inject: readonly string[] = []
+
   private model: DecisionModel | null = null
   private values: RawValue[] = []
   private result: EvaluationResult | null = null

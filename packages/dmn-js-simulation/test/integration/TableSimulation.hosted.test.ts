@@ -100,6 +100,13 @@ describe('TableSimulation in a host container', () => {
     ])
   })
 
+  it('renders Reset as an icon in the container when asked', () => {
+    const container = hostContainer()
+    const { eventBus } = mountTable({ container, resetButton: 'icon' })
+    eventBus.fire('attach')
+    expect(container.querySelector('.dmn-sim .dmn-sim-reset.dmn-sim-reset--icon')).not.toBeNull()
+  })
+
   it('removes the form when the viewer is destroyed', () => {
     const container = hostContainer()
     const { eventBus } = mountTable({ container })

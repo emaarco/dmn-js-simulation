@@ -1,4 +1,5 @@
 import DmnModeler, { type View, type Viewer } from 'dmn-js/lib/Modeler'
+import DmnViewer from 'dmn-js/lib/Viewer'
 
 import 'dmn-js/dist/assets/diagram-js.css'
 import 'dmn-js/dist/assets/dmn-js-shared.css'
@@ -14,9 +15,13 @@ import '@emaarco/dmn-js-simulation/assets/dmn-js-simulation.css'
 export class Editor {
   readonly modeler: DmnModeler
 
-  /** `simulation` goes to every view; without a container the add-on places its UI itself. */
-  constructor(simulation: DmnSimulationConfig = {}) {
-    this.modeler = new DmnModeler({
+  /**
+   * `simulation` goes to every view; without a container the add-on places its UI itself.
+   * `readOnly` uses dmn-js's Viewer, as a host that only shows decisions does.
+   */
+  constructor(simulation: DmnSimulationConfig = {}, { readOnly = false } = {}) {
+    const Manager = readOnly ? DmnViewer : DmnModeler
+    this.modeler = new Manager({
       container: '#canvas',
       common: { dmnSimulation: simulation },
       decisionTable: { additionalModules: [DmnSimulationModule.decisionTable] },
