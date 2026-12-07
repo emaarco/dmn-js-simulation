@@ -167,11 +167,6 @@ describe('DecisionRequirementsDiagramStore', () => {
         'another file is opened',
         (store: DecisionRequirementsDiagramStore, model: DecisionRequirementsDiagramModel) => store.setModel(model),
       ],
-      [
-        'the graph is edited',
-        (store: DecisionRequirementsDiagramStore, model: DecisionRequirementsDiagramModel) =>
-          store.updateModel({ ...model, inputData: model.inputData.slice(1) }),
-      ],
       ['asked to', (store: DecisionRequirementsDiagramStore) => store.cancelPendingRun()],
     ])('drops a pending run when %s', async (_, stop) => {
       vi.useFakeTimers()
@@ -188,5 +183,108 @@ describe('DecisionRequirementsDiagramStore', () => {
         vi.useRealTimers()
       }
     })
+
+    it('runs the kept values again right away when the graph is edited, and publishes the run', () => {
+      const bridge = new ModelerBridge()
+      const store = new DecisionRequirementsDiagramStore(bridge)
+      store.setEvaluateOn('input')
+      store.setModel(singleDecisionModel())
+      store.setValue('In', '7')
+      store.run()
+
+      const listener = vi.fn()
+      bridge.subscribe(listener)
+      store.updateModel(renamed(singleDecisionModel()))
+      expect(store.getResult()?.results.A.value).toBe(7)
+      expect(store.firedDecisionIds()).toEqual(['A'])
+      expect(listener).toHaveBeenCalled()
+    })
+
+    it('runs right away when the graph is edited while the input pauses', () => {
+      vi.useFakeTimers()
+      try {
+        const store = new DecisionRequirementsDiagramStore(null)
+        store.setEvaluateOn('input')
+        store.setModel(singleDecisionModel())
+        store.setValue('In', '7')
+        store.updateModel(renamed(singleDecisionModel()))
+        expect(store.getResult()?.results.A.value).toBe(7)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('does not run after an edit while nothing was evaluated', () => {
+      const store = new DecisionRequirementsDiagramStore(null)
+      store.setEvaluateOn('input')
+      store.setModel(singleDecisionModel())
+      store.updateModel(renamed(singleDecisionModel()))
+      expect(store.getResult()).toBeNull()
+    })
+  })
+
+  it('drops the last run after an edit when evaluating on run', () => {
+    const store = new DecisionRequirementsDiagramStore(null)
+    store.setModel(singleDecisionModel())
+    store.setValue('In', '7')
+    store.run()
+    store.updateModel(renamed(singleDecisionModel()))
+    expect(store.getResult()).toBeNull()
+    expect(store.getValues()).toEqual({ In: '7' })
+  })
+
+  describe('values by id', () => {
+    it('lists every InputData, empty ones as an empty string', async () => {
+      const store = new DecisionRequirementsDiagramStore(null)
+      expect(store.getValuesById()).toEqual({})
+      store.setModel(await discountModel())
+      store.setValue('InputData_Age', '25')
+      expect(store.getValuesById()).toEqual({ InputData_Age: '25', InputData_Amount: '' })
+    })
+
+    it('sets the given InputData, keeps the others and ignores unknown ids', async () => {
+      const store = new DecisionRequirementsDiagramStore(null)
+      store.setModel(await discountModel())
+      store.setValue('InputData_Age', '25')
+      store.setValuesById({ InputData_Amount: '150', Unknown: 'x' })
+      expect(store.getValuesById()).toEqual({ InputData_Age: '25', InputData_Amount: '150' })
+    })
+
+    it('runs right away and publishes on input', async () => {
+      const bridge = new ModelerBridge()
+      const store = new DecisionRequirementsDiagramStore(bridge)
+      store.setEvaluateOn('input')
+      store.setModel(await discountModel())
+      store.setValuesById({ InputData_Age: '25', InputData_Amount: '150' })
+      expect(store.firedDecisionIds()).toEqual(['Decision_Level', 'Decision_Discount'])
+      expect(bridge.getTableReflection('Decision_Discount')).not.toBeNull()
+    })
+
+    it('keeps the last run until the next one when evaluating on run', () => {
+      const store = new DecisionRequirementsDiagramStore(null)
+      store.setModel(singleDecisionModel())
+      store.setValue('In', '7')
+      store.run()
+      store.setValuesById({ In: '8' })
+      expect(store.getResult()?.results.A.value).toBe(7)
+      store.run()
+      expect(store.getResult()?.results.A.value).toBe(8)
+    })
+
+    it('does nothing when no value changes', () => {
+      const store = new DecisionRequirementsDiagramStore(null)
+      store.setEvaluateOn('input')
+      store.setModel(singleDecisionModel())
+      const listener = vi.fn()
+      store.subscribe(listener)
+      store.setValuesById({ In: '' })
+      expect(listener).not.toHaveBeenCalled()
+      expect(store.getResult()).toBeNull()
+    })
   })
 })
+
+/** The same graph with its decision renamed: an edit that changes the model but keeps every input. */
+function renamed(model: DecisionRequirementsDiagramModel): DecisionRequirementsDiagramModel {
+  return { ...model, decisions: model.decisions.map(decision => ({ ...decision, name: `${decision.name} (edited)` })) }
+}

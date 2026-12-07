@@ -87,6 +87,9 @@ const simulation = modeler.getActiveViewer().get('dmnSimulation', false)
 simulation?.toggle() // flip it; toggle(true) or toggle(false) to set it
 simulation?.isActive()
 simulation?.isAvailable() // can this view be simulated at all?
+simulation?.getValues() // { [inputId]: value }, see "Carry values between two modelers"
+simulation?.setValues({ InputData_Age: '25' })
+simulation?.run() // evaluate now, whatever evaluateOn says
 modeler.getActiveViewer().on('dmnSimulation.toggle', ({ active }) => updateButton(active))
 modeler.getActiveViewer().on('dmnSimulation.availability', ({ available }) => showButton(available))
 ```
@@ -96,7 +99,7 @@ modeler.getActiveViewer().on('dmnSimulation.availability', ({ available }) => sh
 | `active`      | `true`      | Whether the simulation starts on. While off, no form, panel, row highlight or DRD badge is shown; the entered values and the last result stay.                                                             |
 | `container`   | —           | An element, or `(viewType: 'drd' \| 'decisionTable') => HTMLElement \| null`. The form and the DRD panel render there instead of above the table and in the DRD's corner; `null` leaves a view without UI. |
 | `layout`      | `'stacked'` | `'inline'` puts inputs, Simulate, result and Reset in one row that wraps; the DRD panel drops its title.                                                                                                   |
-| `evaluateOn`  | `'run'`     | `'input'` evaluates once the user pauses typing and leaves out the Simulate button.                                                                                                                        |
+| `evaluateOn`  | `'run'`     | `'input'` evaluates once the user pauses typing, after `setValues()`, and right away after an edit of the model when there was a result; it leaves out the Simulate button.                                |
 | `resetButton` | `'text'`    | `'icon'` renders Reset as an icon button (`rotate-ccw`), named by its title and `aria-label`.                                                                                                              |
 | `badgeLabel`  | `'value'`   | `'named'` labels a fired decision's badge in the DRD with its output name: `dish = "Steak"`, a list as `["a","b"]`. A table with more than one output, or a literal expression, goes by its variable name. |
 | `badgeAlign`  | `'start'`   | `'center'` centres the badge under its decision instead of starting at its left edge.                                                                                                                      |
@@ -113,8 +116,47 @@ alone; there the UI has no card or position of its own, your container owns
 them. The types are exported: `DmnSimulation`, `DmnSimulationConfig`,
 `DmnSimulationContainer`, `DmnSimulationLayout`, `DmnSimulationEvaluateOn`,
 `DmnSimulationViewType`, `DmnSimulationResetButton`, `DmnSimulationBadgeLabel`,
-`DmnSimulationBadgeAlign`, `DmnSimulationToggleEvent` and
+`DmnSimulationBadgeAlign`, `DmnSimulationValues`, `DmnSimulationToggleEvent` and
 `DmnSimulationAvailabilityEvent`.
+
+### Carry values between two modelers
+
+A host that shows the same file twice, say a decision on a slide and the same
+decision in a fullscreen modeler, can hand the entered values from one to the
+other. The `dmnSimulation` service of every view reads and sets them:
+
+```ts
+const tile = tileViewer.getActiveViewer().get('dmnSimulation', false)
+const fullscreen = fullscreenModeler.getActiveViewer().get('dmnSimulation', false)
+
+fullscreen?.setValues(tile?.getValues() ?? {}) // on open
+tile?.setValues(fullscreen?.getValues() ?? {}) // and back, when it closes
+```
+
+- **Keys** are the ids of the inputs in the DMN: an `<input id>` of the
+  decision table, an `<inputData id>` of the DRD. Two dmn-js instances that
+  import the same file share them; a table input without an id goes by
+  `input_<column index>`. `getValues()` has an entry per input of the view,
+  `''` for an empty one, and is `{}` before an import.
+- **Values** are what the form holds: strings as typed, or the values of the
+  DRD run a drilled-in table shows. `setValues()` takes strings, numbers and
+  booleans.
+- **`setValues()`** sets the inputs it names and keeps the others, and ignores
+  ids the view does not have. It works like typing: with `evaluateOn: 'input'` a
+  change evaluates right away (the table's result and rows, the DRD's badges);
+  with `'run'` a table drops its last result and the DRD keeps its last run
+  until Simulate or `run()`.
+- **The view:** each view has its own values, so ask the service of the view
+  that is shown (`getActiveViewer()`), after `importXML()` and after the last
+  `open()` of a view. A DRD's values go to the DRD, a table's to that table;
+  a DRD run still shows in the tables you drill into.
+- While the simulation is off, values and results are kept and show once it is
+  switched on again.
+
+The table view also registers its state as the `simulationStore` service
+(the exported `SimulationStore`). It is the table's internal state, keyed by
+column index and without a DRD counterpart: use the `dmnSimulation` service
+above instead.
 
 ### In the read-only Viewer
 

@@ -38,7 +38,8 @@ export { DmnXmlReader } from './adapter/DmnXmlReader'
 export { DmnModdleReader } from './adapter/DmnModdleReader'
 export type { ModdleElement } from './adapter/utils/moddle'
 
-// Simulation store — framework-free run/result state (shared across views)
+// Simulation store — the decision table view's framework-free run/result state. A host reads and sets the
+// inputs through the `dmnSimulation` service (`getValues` / `setValues` / `run`), which also covers the DRD.
 export { SimulationStore } from './simulation/SimulationStore'
 export { ModelerBridge, type TableReflection } from './simulation/ModelerBridge'
 
@@ -54,6 +55,7 @@ export type {
   DmnSimulationLayout,
   DmnSimulationResetButton,
   DmnSimulationToggleEvent,
+  DmnSimulationValues,
   DmnSimulationViewType,
 } from './integration/DmnSimulation'
 

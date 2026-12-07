@@ -60,6 +60,29 @@ describe('the decision-table module in the dmn-js Viewer', () => {
     ])
   })
 
+  it('sets the values through the dmnSimulation service, keyed by input id, and evaluates them', async () => {
+    const { canvas, host, simulation } = await openViewer()
+    expect(simulation.getValues()).toEqual({ in_total: '' })
+
+    simulation.setValues({ in_total: '250' })
+    expect(host.querySelector<HTMLInputElement>('input.dmn-sim-input')!.value).toBe('250')
+    expect(host.querySelector('.dmn-sim-result')!.textContent).toContain('10%')
+    expect(canvas.querySelectorAll('tr.dmn-sim-match')).toHaveLength(1)
+  })
+
+  it('carries the values typed in one viewer into another', async () => {
+    const tile = await openViewer()
+    vi.useFakeTimers()
+    type(tile.host.querySelector<HTMLInputElement>('input.dmn-sim-input')!, '600')
+    vi.runAllTimers()
+    vi.useRealTimers()
+
+    const fullscreen = await openViewer()
+    fullscreen.simulation.setValues(tile.simulation.getValues())
+    expect(fullscreen.simulation.getValues()).toEqual({ in_total: '600' })
+    expect(fullscreen.host.querySelector('.dmn-sim-result')!.textContent).toContain('20%')
+  })
+
   it('empties the container on toggle() and renders the row again', async () => {
     const { host, simulation } = await openViewer()
     simulation.toggle()

@@ -15,6 +15,7 @@ import type { ModdleElement } from '../../adapter/utils/moddle'
 import type { DecisionRequirementsDiagramModel } from '../../domain/model'
 import { DecisionRequirementsDiagramStore } from '../../simulation/DecisionRequirementsDiagramStore'
 import { ModelerBridge } from '../../simulation/ModelerBridge'
+import type { SimulationInputs } from '../../simulation/SimulationInputs'
 import { DecisionRequirementsDiagramPanel } from '../../ui/DecisionRequirementsDiagramPanel'
 import type { Translate } from '../../ui/utils/translate'
 import { TOGGLE_EVENT } from '../../simulation/SimulationSwitch'
@@ -46,6 +47,8 @@ export class DecisionRequirementsDiagramSimulation {
 
   private readonly reader = new DmnModdleReader()
   private readonly store: DecisionRequirementsDiagramStore
+  /** The DRD's inputs, for the `dmnSimulation` service. */
+  readonly inputs: SimulationInputs
   private readonly parent: DmnJsParent | null
   private readonly translate: Translate | undefined
   private readonly panel = new InfernoMount()
@@ -71,6 +74,7 @@ export class DecisionRequirementsDiagramSimulation {
     this.parent = injector.get('_parent', false)
     this.translate = injector.get<Translate>('translate', false) ?? undefined
     this.store = new DecisionRequirementsDiagramStore(ModelerBridge.forParent(this.parent))
+    this.inputs = this.store
     this.store.setEvaluateOn(config?.evaluateOn ?? 'run')
     this.syncAvailability()
     const resultOverlays = new DecisionResultOverlays(canvas, elementRegistry, overlays, {

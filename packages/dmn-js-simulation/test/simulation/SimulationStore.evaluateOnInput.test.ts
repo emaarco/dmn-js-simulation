@@ -17,6 +17,12 @@ function model(): DecisionModel {
   }
 }
 
+/** The same table with the Winter rule's dish edited. */
+function edited(): DecisionModel {
+  const table = model()
+  return { ...table, rules: [table.rules[0], { ...table.rules[1], outputEntries: ['"Stew"'] }] }
+}
+
 function inputStore(): SimulationStore {
   const store = new SimulationStore()
   store.setEvaluateOn('input')
@@ -102,6 +108,86 @@ describe('SimulationStore evaluating as you type', () => {
     store.setValue(0, 'Winter')
     store.setModel({ ...model(), decisionId: 'other' })
     vi.runAllTimers()
+    expect(store.getResult()).toBeNull()
+  })
+
+  it('evaluates the kept values again right away when the table is edited', () => {
+    const store = inputStore()
+    store.setValue(0, 'Winter')
+    vi.runAllTimers()
+
+    store.updateModel(edited())
+    expect(store.getValues()).toEqual(['Winter'])
+    expect(store.getResult()?.outputs).toEqual([{ Dish: 'Stew' }])
+  })
+
+  it('evaluates right away when the table is edited while the input pauses', () => {
+    const store = inputStore()
+    const listener = vi.fn()
+    store.subscribe(listener)
+    store.setValue(0, 'Winter')
+    store.updateModel(edited())
+    expect(store.getResult()?.outputs).toEqual([{ Dish: 'Stew' }])
+
+    listener.mockClear()
+    vi.runAllTimers()
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('does not evaluate after an edit while nothing was evaluated', () => {
+    const store = inputStore()
+    store.updateModel(edited())
+    expect(store.getResult()).toBeNull()
+  })
+
+  it('does not evaluate by itself when the table is opened again', () => {
+    const store = inputStore()
+    store.setValue(0, 'Winter')
+    vi.runAllTimers()
+    store.setModel(edited())
+    expect(store.getValues()).toEqual(['Winter'])
+    expect(store.getResult()).toBeNull()
+  })
+
+  it('evaluates an edited table itself instead of the DRD run it reflected, and follows the next DRD run', () => {
+    const bridge = new ModelerBridge()
+    const store = inputStore()
+    store.connectBridge(bridge)
+    const reflected = { matchedRuleIndices: [1], reportedRuleIndices: [1], outputs: [{ Dish: 'Roastbeef' }] }
+    bridge.publish({
+      order: ['d'],
+      results: { d: { decisionId: 'd', value: 'Roastbeef', inputs: ['Winter'], table: reflected } },
+    } as never)
+
+    store.updateModel(edited())
+    expect(store.getValues()).toEqual(['Winter'])
+    expect(store.getResult()?.outputs).toEqual([{ Dish: 'Stew' }])
+
+    const next = { matchedRuleIndices: [0], reportedRuleIndices: [0], outputs: [{ Dish: 'Spareribs' }] }
+    bridge.publish({
+      order: ['d'],
+      results: { d: { decisionId: 'd', value: 'Spareribs', inputs: ['Fall'], table: next } },
+    } as never)
+    expect(store.getValues()).toEqual(['Fall'])
+    expect(store.getResult()).toBe(next)
+  })
+
+  it('evaluates an edit of the decision id too', () => {
+    const store = inputStore()
+    store.setValue(0, 'Winter')
+    vi.runAllTimers()
+    store.updateModel({ ...edited(), decisionId: 'renamed' })
+    expect(store.getResult()?.outputs).toEqual([{ Dish: 'Stew' }])
+  })
+
+  it('still drops the result after an edit when evaluating on run', () => {
+    const store = new SimulationStore()
+    store.setModel(model())
+    store.setValue(0, 'Winter')
+    store.run()
+    store.updateModel(edited())
+    vi.runAllTimers()
+    expect(store.getValues()).toEqual(['Winter'])
     expect(store.getResult()).toBeNull()
   })
 
