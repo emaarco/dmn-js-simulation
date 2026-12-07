@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/emaarco/dmn-js-simulation/compare/v0.7.0...v0.8.0) (2026-12-07)
+
+
+### Features
+
+* add compact host options and support the read-only Viewer ([#121](https://github.com/emaarco/dmn-js-simulation/issues/121)) ([0cafcef](https://github.com/emaarco/dmn-js-simulation/commit/0cafcefb7ae09b9b3cf00a04ba533b204a62c071))
+
 ## [0.7.0](https://github.com/emaarco/dmn-js-simulation/compare/v0.6.1...v0.7.0) (2026-12-04)
 
 
