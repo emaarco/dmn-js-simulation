@@ -59,7 +59,7 @@ export class TableSimulation {
     simulation: DmnSimulation,
     config?: DmnSimulationConfig,
   ) {
-    const formProps = { layout: config?.layout, evaluateOn: config?.evaluateOn }
+    const formProps = { layout: config?.layout, evaluateOn: config?.evaluateOn, resetButton: config?.resetButton }
     store.setEvaluateOn(config?.evaluateOn ?? 'run')
     if (config?.container) this.renderIntoHost(eventBus, injector, simulation, config.container, formProps)
     else {

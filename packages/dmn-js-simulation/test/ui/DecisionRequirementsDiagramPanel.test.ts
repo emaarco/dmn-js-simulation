@@ -47,6 +47,14 @@ describe('DecisionRequirementsDiagramPanel', () => {
     expect(Array.from(container.querySelectorAll('button'), button => button.textContent)).toEqual(['Reset'])
   })
 
+  it('renders Reset as an icon when asked', () => {
+    const reset = mountPanel(true, { resetButton: 'icon' }).querySelector('.dmn-sim-reset')!
+    expect([reset.classList.contains('dmn-sim-reset--icon'), reset.getAttribute('aria-label')]).toEqual([
+      true,
+      '«Reset»',
+    ])
+  })
+
   it('names each input by its label', () => {
     const container = mountPanel(false)
     const label = container.querySelector('label.dmn-sim-field')!

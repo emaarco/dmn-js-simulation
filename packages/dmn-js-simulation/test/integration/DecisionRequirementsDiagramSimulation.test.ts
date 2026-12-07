@@ -21,6 +21,7 @@ async function mount(fixture = 'chaining/discount.dmn', translate: unknown = nul
   const container = document.body.appendChild(document.createElement('div'))
   const markers = new Set<string>()
   const overlays: string[] = []
+  const badges: HTMLElement[] = []
   const canvas = {
     getContainer: () => container,
     addMarker: (el: { id: string }) => markers.add(el.id),
@@ -28,8 +29,14 @@ async function mount(fixture = 'chaining/discount.dmn', translate: unknown = nul
   }
   const elementRegistry = { get: (id: string) => ({ id }), filter: () => [] }
   const overlayService = {
-    add: (el: { id: string }) => overlays.push(el.id),
-    remove: () => overlays.splice(0),
+    add: (el: { id: string }, _type: string, overlay: { html: HTMLElement }) => {
+      badges.push(overlay.html)
+      return overlays.push(el.id)
+    },
+    remove: () => {
+      badges.splice(0)
+      overlays.splice(0)
+    },
   }
   const services: Record<string, unknown> = { _parent: parent, translate }
   const injector = { get: (name: string) => services[name] ?? null }
@@ -53,6 +60,7 @@ async function mount(fixture = 'chaining/discount.dmn', translate: unknown = nul
     container,
     markers,
     overlays,
+    badges,
     eventBus,
     definitions,
     parent,
@@ -334,5 +342,20 @@ describe('DecisionRequirementsDiagramSimulation', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('hands the Reset and badge options to the panel and the badges', async () => {
+    const { container, badges } = await mount('chaining/discount.dmn', null, {
+      resetButton: 'icon',
+      badgeLabel: 'named',
+      badgeAlign: 'center',
+    })
+    expect(container.querySelector('.dmn-sim-reset.dmn-sim-reset--icon')).not.toBeNull()
+    enterAgeAndAmount(container)
+    container.querySelector<HTMLButtonElement>('.dmn-sim-run')!.click()
+    expect(badges.map(badge => [badge.textContent, badge.className])).toEqual([
+      ['Level = "young"', 'dmn-sim-badge dmn-sim-badge--center'],
+      ['Discount = 5', 'dmn-sim-badge dmn-sim-badge--center'],
+    ])
   })
 })

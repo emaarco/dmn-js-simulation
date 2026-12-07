@@ -10,6 +10,7 @@
 import { ModelerBridge } from '../simulation/ModelerBridge'
 import { SimulationSwitch, TOGGLE_EVENT } from '../simulation/SimulationSwitch'
 import type { SimulationLayout } from '../ui/utils/layout'
+import type { ResetButtonVariant } from '../ui/ResetButton'
 import type { EvaluateOn } from '../simulation/InputDebounce'
 import type { EventBus, Injector } from './dmnJsServices'
 
@@ -18,6 +19,14 @@ export type DmnSimulationViewType = 'drd' | 'decisionTable'
 export type DmnSimulationLayout = SimulationLayout
 
 export type DmnSimulationEvaluateOn = EvaluateOn
+
+export type DmnSimulationResetButton = ResetButtonVariant
+
+/** What a fired decision's badge in the DRD shows: its value, or its output name and value (`dish = "Steak"`). */
+export type DmnSimulationBadgeLabel = 'value' | 'named'
+
+/** Where the badge sits under its decision: at the left edge, or centred. */
+export type DmnSimulationBadgeAlign = 'start' | 'center'
 
 /** An element, or one per view type; `null` leaves that view without simulation UI. */
 export type DmnSimulationContainer = HTMLElement | ((viewType: DmnSimulationViewType) => HTMLElement | null | undefined)
@@ -31,6 +40,12 @@ export interface DmnSimulationConfig {
   layout?: DmnSimulationLayout
   /** `'input'` evaluates once the user pauses typing and drops the Simulate button. Default `'run'`. */
   evaluateOn?: DmnSimulationEvaluateOn
+  /** `'icon'` renders Reset as an icon button, named by its title. Default `'text'`. */
+  resetButton?: DmnSimulationResetButton
+  /** `'named'` labels a DRD badge with the decision's output name: `dish = "Steak"`. Default `'value'`. */
+  badgeLabel?: DmnSimulationBadgeLabel
+  /** `'center'` centres a DRD badge under its decision. Default `'start'` (its left edge). */
+  badgeAlign?: DmnSimulationBadgeAlign
 }
 
 export interface DmnSimulationToggleEvent {

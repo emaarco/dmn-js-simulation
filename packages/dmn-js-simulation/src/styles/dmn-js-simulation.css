@@ -25,6 +25,8 @@
   /* typography: unset font inherits the host's */
   --_dmn-sim-font: var(--dmn-sim-font);
   --_dmn-sim-font-mono: var(--dmn-sim-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  /* the inline row: every size in it follows this; `1em` follows the host container */
+  --_dmn-sim-inline-font-size: var(--dmn-sim-inline-font-size, 13px);
 
   /* surfaces & text */
   --_dmn-sim-surface: var(--dmn-sim-surface, var(--bio-surface, #ffffff));
@@ -200,6 +202,31 @@
   background: var(--_dmn-sim-accent-soft);
 }
 
+.dmn-sim-reset--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  padding: 8px;
+  color: var(--_dmn-sim-muted);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.dmn-sim-reset--icon:hover {
+  border-color: transparent;
+}
+
+.dmn-sim-reset--icon svg {
+  display: block;
+  /* one line of text high, so it matches a text button; em where lh is unknown */
+  width: 1.2em;
+  height: 1.2em;
+  width: 1lh;
+  height: 1lh;
+}
+
 .dmn-sim-run:focus-visible,
 .dmn-sim-reset:focus-visible {
   outline: none;
@@ -330,6 +357,11 @@ tbody tr.dmn-sim-candidate td {
   box-shadow: var(--_dmn-sim-shadow-1);
 }
 
+/* `badgeAlign: 'center'`: the overlay sits at the decision's centre, the badge shifts back by half its width. */
+.dmn-sim-badge--center {
+  transform: translateX(-50%);
+}
+
 /* --- in a host's container: the host owns position and chrome --- */
 .dmn-sim.dmn-sim--hosted {
   padding: 0;
@@ -353,6 +385,11 @@ tbody tr.dmn-sim-candidate td {
 }
 
 /* --- inline: inputs, result and actions in one row that wraps --- */
+/* Every size in the row is relative to its font size (today's px at the default 13px), so a host scales it. */
+.dmn-sim--inline {
+  font-size: var(--_dmn-sim-inline-font-size);
+}
+
 .dmn-sim--inline,
 .dmn-sim--inline .dmn-sim-inputs,
 .dmn-sim--inline .dmn-sim-decision-requirements-diagram-fields {
@@ -375,14 +412,15 @@ tbody tr.dmn-sim-candidate td {
 
 .dmn-sim--inline .dmn-sim-field-label {
   white-space: nowrap;
+  font-size: calc(12em / 13);
 }
 
 .dmn-sim--inline .dmn-sim-input {
   min-width: 0;
-  min-height: 24px;
+  min-height: calc(24em / 13);
   width: 9em;
-  padding: 3px 8px;
-  font-size: 13px;
+  padding: calc(3em / 13) calc(8em / 13);
+  font-size: 1em;
 }
 
 .dmn-sim--inline .dmn-sim-duration-amount {
@@ -392,9 +430,13 @@ tbody tr.dmn-sim-candidate td {
 
 .dmn-sim--inline .dmn-sim-run,
 .dmn-sim--inline .dmn-sim-reset {
-  min-height: 24px;
-  padding: 4px 12px;
-  font-size: 13px;
+  min-height: calc(24em / 13);
+  padding: calc(4em / 13) calc(12em / 13);
+  font-size: 1em;
+}
+
+.dmn-sim--inline .dmn-sim-reset--icon {
+  padding: calc(4em / 13);
 }
 
 .dmn-sim--inline .dmn-sim-decision-requirements-diagram-actions {
@@ -402,16 +444,22 @@ tbody tr.dmn-sim-candidate td {
 }
 
 .dmn-sim--inline .dmn-sim-result {
-  padding: 2px 8px;
-  font-size: 13px;
+  padding: calc(2em / 13) calc(8em / 13);
+  font-size: 1em;
+}
+
+.dmn-sim--inline .dmn-sim-output {
+  padding: calc(2em / 13) calc(8em / 13);
 }
 
 .dmn-sim--inline .dmn-sim-violation {
   flex-basis: auto;
+  font-size: calc(12em / 13);
 }
 
 .dmn-sim--inline .dmn-sim-rule {
   margin-left: 0;
+  font-size: calc(12em / 13);
 }
 
 /* Honour reduced-motion. */

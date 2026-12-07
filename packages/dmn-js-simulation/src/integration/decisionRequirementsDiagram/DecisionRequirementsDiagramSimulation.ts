@@ -73,7 +73,10 @@ export class DecisionRequirementsDiagramSimulation {
     this.store = new DecisionRequirementsDiagramStore(ModelerBridge.forParent(this.parent))
     this.store.setEvaluateOn(config?.evaluateOn ?? 'run')
     this.syncAvailability()
-    const resultOverlays = new DecisionResultOverlays(canvas, elementRegistry, overlays)
+    const resultOverlays = new DecisionResultOverlays(canvas, elementRegistry, overlays, {
+      label: config?.badgeLabel,
+      align: config?.badgeAlign,
+    })
     const drawLastRun = (): void => {
       if (simulation.isActive()) resultOverlays.show(this.store)
       else resultOverlays.hide()
@@ -142,6 +145,7 @@ export class DecisionRequirementsDiagramSimulation {
         translate: this.translate,
         layout: this.config?.layout,
         evaluateOn: this.config?.evaluateOn,
+        resetButton: this.config?.resetButton,
         hosted: !!this.viewHost,
       }),
     )

@@ -75,6 +75,14 @@ describe('SimulationForm', () => {
     expect(container.querySelector('.dmn-sim-reset')).not.toBeNull()
   })
 
+  it('renders Reset as an icon when asked', () => {
+    const reset = mountForm({ translate }, { resetButton: 'icon' }).querySelector('.dmn-sim-reset')!
+    expect([reset.classList.contains('dmn-sim-reset--icon'), reset.getAttribute('aria-label')]).toEqual([
+      true,
+      '«Reset»',
+    ])
+  })
+
   it.each([['stacked'], ['inline']])(
     'announces results through a live region that is there before the first result (%s)',
     layout => {

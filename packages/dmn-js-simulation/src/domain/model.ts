@@ -31,6 +31,8 @@ export interface DmnOutput {
   id: string
   /** Key used in the result object — output name, else label, else fallback. */
   name: string
+  /** The output's `name` exactly as the DMN declares it; unset when the DMN has none. */
+  declaredName?: string
   label: string
   typeRef: string
   /**

@@ -51,6 +51,7 @@ export class DecisionModelBuilder {
     return {
       id: output.id || `output_${ci}`,
       name,
+      ...(output.name ? { declaredName: output.name } : {}),
       label: output.label || name,
       typeRef: output.typeRef || 'string',
       priorityValues: parseOutputValueList(output.outputValues),
