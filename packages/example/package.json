@@ -15,10 +15,10 @@
     "@emaarco/dmn-js-simulation": "*",
     "@fontsource-variable/geist": "5.3.1",
     "@fontsource-variable/geist-mono": "5.3.1",
-    "@playwright/test": "1.65.2",
-    "@types/node": "26.6.11",
+    "@playwright/test": "1.66.0",
+    "@types/node": "26.6.12",
     "dmn-js": "18.1.0",
     "typescript": "6.0.3",
-    "vite": "8.4.1"
+    "vite": "8.4.3"
   }
 }
