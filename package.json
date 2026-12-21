@@ -27,8 +27,8 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "knip": "6.53.0",
-    "oxlint": "1.96.0",
-    "prettier": "3.10.2"
+    "knip": "6.56.0",
+    "oxlint": "1.97.0",
+    "prettier": "3.10.3"
   }
 }
