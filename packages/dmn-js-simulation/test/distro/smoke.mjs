@@ -1,12 +1,43 @@
 /**
  * Distro smoke test: import the *built* bundle (both ESM and CJS) and assert the
  * public API is present. Guards against a broken build / exports map even when
- * the source tests are green. Run after `npm run build`.
+ * the source tests are green. Also asserts that the bundles import only declared
+ * packages: inside this repo an undeclared one resolves through hoisting, for npm
+ * users it does not. Run after `npm run build`.
  */
 import assert from 'node:assert/strict'
-import { createRequire } from 'node:module'
+import { readdirSync, readFileSync } from 'node:fs'
+import { createRequire, isBuiltin } from 'node:module'
+import { parseAst } from 'rollup/parseAst'
 
 const require = createRequire(import.meta.url)
+
+const distUrl = new URL('../../dist/', import.meta.url)
+const { dependencies, peerDependencies } = require('../../package.json')
+const declaredPackages = new Set(Object.keys({ ...dependencies, ...peerDependencies }))
+
+function importedSpecifiers(node) {
+  if (node === null || typeof node !== 'object') return []
+  const isRequire = node.type === 'CallExpression' && node.callee.name === 'require'
+  const source = isRequire ? node.arguments[0] : node.source
+  const nested = Object.values(node).flatMap(importedSpecifiers)
+  return typeof source?.value === 'string' ? [source.value, ...nested] : nested
+}
+
+function packageName(specifier) {
+  return specifier.split('/', specifier.startsWith('@') ? 2 : 1).join('/')
+}
+
+const bundles = readdirSync(distUrl).filter(file => /\.[cm]?js$/.test(file))
+
+const undeclaredImports = bundles.flatMap(bundle =>
+  importedSpecifiers(parseAst(readFileSync(new URL(bundle, distUrl), 'utf8')))
+    .filter(specifier => !specifier.startsWith('.') && !isBuiltin(specifier))
+    .map(packageName)
+    .filter(name => !declaredPackages.has(name))
+    .map(name => `dist/${bundle} imports "${name}"`),
+)
+assert.equal(undeclaredImports.join('\n'), '', 'bundles import packages in neither dependencies nor peerDependencies')
 
 const expected = [
   'DecisionTableEvaluator',
@@ -60,4 +91,6 @@ for (const [label, mod] of [
   }
 }
 
-console.log(`distro smoke ok — core + store + didi modules + dmnSimulation service present in ESM + CJS`)
+console.log(
+  `distro smoke ok — only declared imports, core + store + didi modules + dmnSimulation service present in ESM + CJS`,
+)
