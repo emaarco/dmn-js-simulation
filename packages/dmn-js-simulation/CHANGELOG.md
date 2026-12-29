@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/emaarco/dmn-js-simulation/compare/v0.9.0...v0.9.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* bundle min-dash so the package loads without dmn-js ([#133](https://github.com/emaarco/dmn-js-simulation/issues/133)) ([72704b3](https://github.com/emaarco/dmn-js-simulation/commit/72704b3a937a5bf570aedb41c6d24e7985861b46))
+
 ## [0.9.0](https://github.com/emaarco/dmn-js-simulation/compare/v0.8.0...v0.9.0) (2026-12-07)
 
 
