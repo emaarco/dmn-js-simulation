@@ -1,6 +1,12 @@
 # Evaluate without a modeler
 
-The framework-free evaluation core is exported too, for tests or headless use. It needs no dmn-js; `DmnXmlReader` parses with `DOMParser`, so outside a browser it needs a DOM such as jsdom.
+The framework-free evaluation core is exported too, for tests or headless use. It needs no dmn-js, but `inferno` has to be installed: the package imports it on load, and as an optional peer dependency npm does not install it for you.
+
+```bash
+npm i @emaarco/dmn-js-simulation inferno@5
+```
+
+`DmnXmlReader` parses with `DOMParser`, so outside a browser it needs a DOM such as jsdom.
 
 ## A decision table
 

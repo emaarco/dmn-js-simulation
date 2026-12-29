@@ -10,12 +10,12 @@ import { dts } from 'rollup-plugin-dts'
  *
  * dmn-js / diagram-js / table-js and **inferno** stay external: they are provided
  * by the host dmn-js modeler, and bundling a second inferno would break rendering
- * into dmn-js's component tree. `inferno-create-element` (a tiny JSX helper) and
- * `feelin` (our FEEL engine) are bundled.
+ * into dmn-js's component tree. Everything else is bundled, e.g.
+ * `inferno-create-element` (a tiny JSX helper), `feelin` (our FEEL engine) and the
+ * `min-dash` it uses.
  */
 function isExternal(id) {
   if (id === 'inferno' || id.startsWith('inferno/')) return true
-  if (id === 'min-dom' || id === 'min-dash') return true
   return /^(dmn-js|diagram-js|table-js)(\/|$)/.test(id)
 }
 
